@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYDE671 Assignment 4</title>
+
+<style>
+html { scroll-behavior: smooth; }
+body { font-family: Arial, sans-serif; margin: 20px auto; padding: 0 20px; max-width: 1100px; line-height: 1.55; color: #222; }
+h1 { border-bottom: 2px solid #ddd; padding-bottom: 8px; text-align: center; }
+h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: 4px; text-align: center; }
+h3 { margin-top: 1.6em; }
+h4 { margin-top: 1.3em; }
+h3, h4, p, ol, ul { max-width: 850px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+ol, ul { padding-left: 2em; }
+figure { margin: 1.4em auto; text-align: center; }
+.image-grid figure { margin: 0; }
+h5 { max-width: 850px; margin: 1.3em auto 0.4em; box-sizing: border-box; }
+figcaption { font-size: 0.9em; color: #555; margin: 8px auto 0; max-width: 850px; text-align: left; }
+img { max-width: 100%; height: auto; }
+.center-image { display: block; margin: 0 auto; }
+.image-row { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: center; align-items: flex-start; max-width: 1000px; margin: 0 auto; }
+.image-row img { flex: 1 1 0; min-width: 0; width: 100%; height: auto; }
+.image-container { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; align-items: flex-start; margin: 1.2em 0; }
+.image-container figure { flex: 0 1 500px; }
+.image-container.small figure { flex-basis: 320px; }
+.single { margin: 1.2em auto; max-width: 900px; }
+.image-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 1.2em 0; }
+table { border-collapse: collapse; margin: 1em auto; font-size: 0.95em; }
+th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: center; }
+th { background: #f3f3f3; }
+pre { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 4px; padding: 12px; overflow-x: auto; max-width: 850px; margin: 1em auto; font-size: 0.85em; line-height: 1.4; box-sizing: border-box; }
+code { font-family: Consolas, "Courier New", monospace; }
+p code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; font-size: 0.92em; }
+details.code-block{max-width:850px;margin:1em auto;border:1px solid #ddd;border-radius:6px;background:#fafafa;}details.code-block summary{cursor:pointer;padding:10px 14px;font-weight:600;user-select:none;}
+details.code-block summary:hover{background:#f3f3f3;}details.code-block[open] summary{border-bottom:1px solid #ddd;}details.code-block pre{margin:0;border:none;border-radius:0;}
+/* numbered captions: Figure N / Table N (appendix: Figure A1, Table A1, ...) */
+body { counter-reset: fig tab afig atab; }
+figcaption::before { counter-increment: fig; content: "Figure " counter(fig) ". "; font-weight: 600; color: #333; }
+.appendix figcaption::before { counter-increment: afig; content: "Figure A" counter(afig) ". "; }
+caption { caption-side: bottom; font-size: 0.9em; color: #555; padding-top: 8px; max-width: 850px; text-align: left; }
+caption::before { counter-increment: tab; content: "Table " counter(tab) ". "; font-weight: 600; color: #333; }
+.appendix caption::before { counter-increment: atab; content: "Table A" counter(atab) ". "; }
+.assignment-nav { text-align: center; margin: 1em 0 0; }
+.assignment-nav a { display: inline-block; margin: 0 6px; padding: 4px 12px; border: 1px solid #ccc; border-radius: 4px; color: #1a4f8b; text-decoration: none; }
+.assignment-nav a[aria-current="page"] { background: #f3f3f3; color: #222; font-weight: 600; }
+.roadmap { text-align: center; color: #555; font-size: 0.95em; margin-top: 1.2em; }
+.roadmap a, .appendix-toc a, p a[href^="#"] { color: #1a4f8b; }
+.appendix h3 { text-align: left; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+.appendix-toc { max-width: 850px; margin: 0.5em auto 1em; }
+.image-grid { align-items: stretch; }
+.image-grid figure { display: flex; flex-direction: column; }
+.image-grid figure img { margin: 0 auto; }
+.image-grid figcaption { margin: auto 0 0; padding-top: 8px; max-width: none; }
+@media (max-width: 700px) { .image-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']]
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+<h1>Welcome to My SYDE671 Portfolio!</h1>
+
+<nav class="assignment-nav" aria-label="Assignments">
+  <a href="https://janyeet-dotcom.github.io/SYDE671-assignment1/">Assignment 1</a>
+  <a href="https://janyeet-dotcom.github.io/SYDE671-assignment2/">Assignment 2</a>
+  <a href="https://janyeet-dotcom.github.io/SYDE671-assignment3/">Assignment 3</a>
+  <a href="https://janyeet-dotcom.github.io/SYDE671-assignment4/">Assignment 4</a>
+  <a href="https://janyeet-dotcom.github.io/SYDE671-assignment5/" aria-current="page" >Assignment 5</a>
+</nav>
+
+<!-- ================= PART ONE ================= -->
+<h2 id="part1">Part One: Fundamental Matrix Estimation from Point Correspondences</h2>
+
+<p>
+Assignment 3 explored image stitching from a series of perspective images and we created these cute little panorama images!
+Assignment 4 aims to explore the "opposite" problem, what if we shot a series of images of the same scene from different perspectives? How can we find the relationship
+between the images? What points correspond to the same feature in both images? How are the cameras related? What if the objects are 3-dimensional and actually have depth?
+<b><i>(Cue mind-blown noises.)</i></b> So along the same lines as Assignment 3, let's start by assuming we have the same object in image 1 and in image 2. Then the fundamental matrix is a \(3 \times 3\) matrix that relates the two images of the same scene. For matching points \(x\) in image 1 and \(x'\) in image 2, the fundamental matrix \(F\) satisfies:
+</p>
+
+\[
+{x'}^{T} F x = 0
+\]
+
+<p>The fundamental matrix is unfortunately not magical, and does not tell us the exact correspondence between points in the two images. Instead, it tells us that for a point \(x\) in image 1,
+  the corresponding point \(x'\) in image 2 must lie on an epipolar line. (Geometrically, \(x\) is the image of some unknown point along a ray through the first camera's centre. That whole ray is seen in the second image as a line,
+  and the true match must lie somewhere on it.) This line is obtained from:
+</p>
+
+\[
+l' = Fx
+\]
+
+<p>This is the line in image 2. In the other direction, the epipolar line in image 1 that belongs to a point \(x'\) in image 2 is \(l = F^{T}x'\).</p>
+
+<p>As a guideline to make this report a bit more cohesive, here are all the steps of the eight-point algorithm:</p>
+
+<ol>
+  <li>Collect a set of corresponding points (at least 8) in the two images.</li>
+  <li>Form the matrix \(A\) using the epipolar constraint.</li>
+  <li>Solve the linear system \(Af = 0\) using least squares for the entries of the fundamental matrix \(F\).</li>
+  <li>Reshape \(f\) into \(F\).</li>
+  <li>Enforce the rank-2 constraint on \(F\) by setting the smallest singular value to zero.</li>
+  <li>Return the fundamental matrix \(F\).</li>
+</ol>
+
+<h3>1.1 Implementation of Linear Least Squares</h3>
+
+<p>Similar to when we estimated homographies in Assignment 3, we're trying to fill in the entries of the \(3 \times 3\) fundamental matrix by using known values of \((x,y)\) and \((x',y')\). A \(3 \times 3\) matrix has 9 entries,
+  and since the fundamental matrix is only defined up to scale, we can fix one of the entries to 1 (or, equivalently, fix \(\|f\| = 1\)), which leaves 8 unknowns. This means we need at least 8 pairs of corresponding points to
+  solve for the fundamental matrix. This essentially describes the eight-point algorithm. (The rank-2 constraint removes one more degree of freedom, so \(F\) really has 7, but the linear method does not use that constraint.)
+  In practice, we can usually identify far more than eight matching features, so we can use least squares. The more points we have, the better our estimate of \(F\) will be.
+</p>
+
+<p> First, let's describe our points \((x,y)\) and \((x',y')\) in homogeneous coordinates. As discussed in Assignment 3, this allows translations to be represented using matrix multiplication.
+The fundamental matrix contains nine unknown entries:
+</p>
+
+\[F= \begin{bmatrix}
+f_{11} & f_{12} & f_{13}\\
+f_{21} & f_{22} & f_{23}\\
+f_{31} & f_{32} & f_{33}
+\end{bmatrix} \]
+
+<p>
+Substituting the homogeneous coordinates into the epipolar constraint \({x'}^{T} F x = 0\) gives:
+</p>
+
+\[x'x f_{11}+x'y f_{12}+x' f_{13}+y'x f_{21}+y'y f_{22}+y' f_{23}+x f_{31}+y f_{32}+f_{33}=0\]
+
+<p> Notice that the equation is linear in the entries of the fundamental matrix \(F\). </p>
+
+<p>Each point correspondence contributes one linear equation. Stacking all correspondences together produces:</p>
+
+\[Af = 0\]
+
+<p>where</p>
+
+\[f=\begin{bmatrix}f_{11} &f_{12} &f_{13} &f_{21} &f_{22} &f_{23} &f_{31} &f_{32} &f_{33}\end{bmatrix}^{T}\]
+
+<p>and \(A\) is the \(N \times 9\) matrix</p>
+
+\[
+A=
+\begin{bmatrix}
+x_1x'_1 & y_1x'_1 & x'_1 &
+x_1y'_1 & y_1y'_1 & y'_1 &
+x_1 & y_1 & 1 \\
+x_2x'_2 & y_2x'_2 & x'_2 &
+x_2y'_2 & y_2y'_2 & y'_2 &
+x_2 & y_2 & 1 \\
+\vdots & \vdots & \vdots &
+\vdots & \vdots & \vdots &
+\vdots & \vdots & \vdots \\
+x_Nx'_N & y_Nx'_N & x'_N &
+x_Ny'_N & y_Ny'_N & y'_N &
+x_N & y_N & 1
+\end{bmatrix}
+\]
+
+<p> In theory, \(Af = 0\) has an exact solution; however, in practice point correspondences contain noise and feature matches are not perfect, so the equations
+  contradict each other slightly. We therefore reframe the problem as minimizing \(\|Af\|\) subject to \(\|f\| = 1\). This is now a least-squares problem and can be
+  solved using the singular value decomposition (SVD). The solution is the right singular vector of \(A\) corresponding to the smallest singular value.
+</p>
+
+<h4>Singular Value Decomposition (SVD)</h4>
+
+<p> Alas, we've been pulled back into the depths of undergrad linear algebra... when I first heard those words in this class, my soul was transported to a time when I was more desperate and naive.
+  As a refresher (for myself mostly), the SVD of a matrix \(A\) is the decomposition of \(A\) into three matrices \(U\), \(\Sigma\), and \(V\) such that \(A = U \Sigma V^{T}\). The columns of \(U\) are the
+  left singular vectors (the eigenvectors of \(A A^T\)), the columns of \(V\) are the right singular vectors (the eigenvectors of \(A^T A\)), and \(\Sigma\) is a diagonal matrix containing
+  the singular values in descending order. In one sentence, the singular values quantify the importance of each component in the decomposition. The solution to our problem is the right
+  singular vector corresponding to the smallest singular value, which is the last column of \(V\) (the last row of \(V^T\)). This is because the smallest singular value corresponds to the direction in which \(A\) has
+  the least effect, and we want to find a vector \(f\) that minimizes \(\|Af\|\).
+</p>
+
+<p> Of course, things aren't always so straightforward... The fundamental matrix has rank 2 because all the epipolar lines in an image intersect at a common point, the epipole \(e'\). Since \({e'}^{T} F x = 0\) for every \(x\), we have \(F^{T} e' = 0\),
+  so \(F\) has a one-dimensional null space, which forces \(\det F = 0\) and \(\operatorname{rank} F = 2\). This means that the last singular value of \(F\) is zero, and we need to enforce this constraint.
+  To do this, we perform an SVD on \(F = U \Sigma V^{T}\), set the last singular value to zero, and then recompute \(F = U \Sigma' V^{T}\), where \(\Sigma'\) is \(\Sigma\) with its
+  last singular value set to zero.
+</p>
+
+<figure>
+  <img src="data/set1/image1.jpg" height="500" loading="lazy">
+   <img src="data/set1/image2.jpg" height="500" loading="lazy">
+  <figcaption>Two images of the same scene taken from different viewpoints, set1 dataset</figcaption>
+</figure>
+
+<p>So we've got two images here of the same scene from different perspectives. Using these images and their corresponding matched points, we minimize \(\|Af\|\) subject to \(\|f\| = 1\), and then use
+  the SVD of \(A\) and the last column of \(V\) (equivalently the last row of \(V^T\)) to compute the fundamental matrix \(F\).
+</p>
+
+<pre> --- SVD of F (before rank-2 constraint) ---
+Reshaped into F (before rank-2 constraint):
+ [[ 4.976e-06 -7.202e-06  -0.001504]
+ [  -6.15e-06 -3.829e-07   -0.01136]
+ [  -0.003523    0.01415     0.9998]]
+U:
+ [[-0.001504  -0.08139    0.9967]
+ [ -0.01136   -0.9966   -0.0814]
+ [   0.9999  -0.01144 0.0005747]]
+Singular values (s1, s2, s3): [1, 0.0001674, 3.573e-06]
+V^T:
+ [[ -0.003523    0.01414     0.9999]
+ [    0.2751    -0.9613    0.01457]
+ [    0.9614     0.2751 -0.0005041]]
+det(F) = 5.981e-10  rank = 3</pre>
+
+<p>Looking at the singular values, which are \(s_1 = 1\), \(s_2 = 1.674 \times 10^{-4}\), and \(s_3 = 3.573 \times 10^{-6}\), we can see that the third singular value is very small, but still non-zero (\(\det F \approx 5.981 \times 10^{-10}\), so \(F\) has rank 3).
+  So we set \(s_3\) to zero and recompute \(F\), which gives a matrix with \(\det F \approx 0\) and rank 2.</p>
+
+<pre> --- F (after rank-2 constraint) ---
+Reshaped into F (after rank-2 constraint):
+ [[ 1.552e-06 -8.182e-06  -0.001504]
+ [  -5.87e-06 -3.029e-07   -0.01136]
+ [  -0.003523    0.01415     0.9998]]
+det(F) after = 1.459e-25  rank = 2</pre>
+
+<p>So now we have our fundamental matrix! You can see the implementation details below.</p>
+
+<details class="code-block"><summary>Show least squares implementation</summary><pre><code>
+def lls_eight_point_alg(points1, points2):
+    n = points1.shape[0]
+    # Each correspondence gives one row of W such that W f = 0, f = vec(F) (row-major)
+    # p2^T F p1 = 0  ->  [u2*u1, u2*v1, u2, v2*u1, v2*v1, v2, u1, v1, 1] . f = 0
+    W = np.zeros((n, 9))
+    for i in range(n):
+        u1, v1, _ = points1[i]
+        u2, v2, _ = points2[i]
+        W[i] = [u2*u1, u2*v1, u2, v2*u1, v2*v1, v2, u1, v1, 1]
+ 
+    # Least-squares solution of W f = 0, ||f|| = 1: right singular vector of the
+    # smallest singular value
+    _, _, Vt = np.linalg.svd(W)
+    F = Vt[-1].reshape(3, 3)
+ 
+    # Enforce rank 2: zero out the smallest singular value of F
+    U, S, Vt = np.linalg.svd(F)
+    S[2] = 0
+    return U @ np.diag(S) @ Vt
+</code></pre></details>
+
+<h3>1.2 Normalized Eight-Point Algorithm</h3>
+
+<p> So our algorithm as is can be unstable, because the entries of \(A\) are products of pixel coordinates, which can be large (on the order of \(10^5\)) next to the constant 1 in the last column of \(A\). So let's normalize before solving for \(F\). 
+  This is done by translating the points so that their centroid is at the origin, and scaling them so that the mean distance from the origin is \(\sqrt{2}\). 
+  This improves numerical conditioning of the least-squares problem and leads to more stable fundamental matrix estimates. Then at the end, we denormalize
+  the fundamental matrix using \(F = T_2^{T} \hat{F} T_1\), where \(\hat{F}\) is the matrix estimated on the normalized points and \(T_1, T_2\) are the normalization transforms of images 1 and 2. This follows from \({q'}^{T}\hat{F}q = {p'}^{T}(T_2^{T}\hat{F}T_1)p\) with \(q = T_1 p\) and \(q' = T_2 p'\).
+</p>
+
+<pre>F (LLS), unit Frobenius norm:
+ [[ 1.552e-06 -8.182e-06  -0.001504]
+ [  -5.87e-06 -3.029e-07   -0.01136]
+ [  -0.003523    0.01415     0.9998]]
+F (Normalized), unit Frobenius norm:
+ [[ 4.455e-06 -3.639e-05  0.0006031]
+ [-3.351e-05 -2.322e-06   -0.04391]
+ [  -0.005848    0.06031     0.9972]]
+</pre>
+
+<figure>
+  <img src="out/set1_epipolar_lls.png" height="300">
+  <img src="out/set1_epipolar_normalized.png" height="300">
+  <figcaption>Epipolar lines (red) and matched points (blue stars) for the set1 dataset. First image pair: linear least squares eight-point algorithm. Second image pair: normalized eight-point algorithm.</figcaption>
+</figure>
+
+<details class="code-block"><summary>Show normalized eight-point implementation</summary><pre><code>
+def normalized_eight_point_alg(points1, points2):
+    def normalization_matrix(pts):
+        # Translate centroid to origin, scale so mean distance from origin is sqrt(2)
+        mean = pts[:, :2].mean(axis=0)
+        d = np.sqrt(((pts[:, :2] - mean) ** 2).sum(axis=1)).mean()
+        s = np.sqrt(2) / d
+        return np.array([[s, 0, -s * mean[0]],
+                         [0, s, -s * mean[1]],
+                         [0, 0, 1]])
+ 
+    T1 = normalization_matrix(points1)
+    T2 = normalization_matrix(points2)
+    q1 = (T1 @ points1.T).T
+    q2 = (T2 @ points2.T).T
+ 
+    F_hat = lls_eight_point_alg(q1, q2)  # includes rank-2 enforcement
+ 
+    # Undo normalization: q2^T F_hat q1 = p2^T (T2^T F_hat T1) p1
+    return T2.T @ F_hat @ T1
+</code></pre></details>
+
+<h3>1.3 Epipolar Lines and Determining the Accuracy of the Fundamental Matrix</h3>
+
+<p> Now that we have our fundamental matrix, we can determine how good it is, plus determine the epipolar lines.
+  Given,
+</p>
+
+\[l' = Fx\]
+
+<p>and line</p>
+
+\[ax + by + c = 0\]
+
+<p>and distance from point to a line</p>
+
+\[d = \frac{|ax_0 + by_0 + c|}{\sqrt{a^2 + b^2}}\]
+
+<p>To measure the distance in image 1, I take each matched point \(x'_i\) in image 2, compute the epipolar line it defines in image 1, \(l_i = F^{T}x'_i = (a, b, c)\),
+  and then compute the distance from the matching point \(x_i = (x_0, y_0, 1)\) to that line with the formula above. The distance in image 2 is computed the same way with the roles swapped (\(F^{T}\) is passed in place of \(F\)).
+  Average over all matches. The smaller the average, the better the fundamental matrix.</p>
+
+<p>In code, <code>compute_distance_to_epipolar_lines()</code> is fully vectorized. <code>F.T @ points2.T</code> gives all the lines \((a, b, c)\) at once (a \(3 \times N\) array). Because the points are in homogeneous coordinates \((x, y, 1)\),
+  the numerator \(|ax_0 + by_0 + c|\) is the absolute value of the column-wise dot product of the lines with <code>points1.T</code>. The denominator is \(\sqrt{a^2 + b^2}\), and the function returns the mean of the ratio.
+  For set1, the normalized eight-point algorithm gives an average distance of 0.8906 pixels in image 1 and 0.8287 pixels in image 2. The unnormalized algorithm gives 28.03 and 25.16 pixels, so normalization brings the error down by a factor of about 30.</p>
+
+<table>
+  <caption>Average distance (pixels) from points to their epipolar lines.</caption>
+  <tr><th rowspan="2">Dataset</th><th colspan="2">LLS</th><th colspan="2">Normalized</th></tr>
+  <tr><th>Image 1</th><th>Image 2</th><th>Image 1</th><th>Image 2</th></tr>
+  <tr><td>set1</td><td>28.03</td><td>25.16</td><td>0.8906</td><td>0.8287</td></tr>
+  <tr><td>set2</td><td>9.701</td><td>14.57</td><td>0.8895</td><td>0.8917</td></tr>
+</table>
+
+<details class="code-block"><summary>Show distance to epipolar lines implementation</summary><pre><code>
+def compute_distance_to_epipolar_lines(points1, points2, F):
+    # Epipolar line in image 1 for each point in image 2: l = F^T p2 = (a, b, c)
+    lines = F.T @ points2.T                           # 3 x N
+    num = np.abs(np.sum(lines * points1.T, axis=0))   # |a*x + b*y + c|
+    den = np.sqrt(lines[0] ** 2 + lines[1] ** 2)      # sqrt(a^2 + b^2)
+    return np.mean(num / den)
+</code></pre></details>
+
+<h3>1.4 Results on set2</h3>
+
+<p>I ran the same two algorithms on the second image pair (set2). The fundamental matrices below are scaled to unit Frobenius norm. The distances are in the table above. As with set1, normalization reduces the
+  average distance from several pixels to under one pixel.</p>
+
+<pre>F (LLS), unit Frobenius norm:
+ [[-5.631e-06    2.75e-05  -0.006427]
+ [-2.776e-05 -6.747e-06    0.01522]
+ [   0.01076   -0.01225    -0.9997]]
+F (Normalized), unit Frobenius norm:
+ [[-1.334e-05   0.000222   -0.01378]
+ [ 0.0003203  2.837e-05     0.6196]
+ [   0.02087    -0.7522    -0.2227]]
+</pre>
+
+<figure>
+  <img src="out/set2_epipolar_lls.png" height="300">
+  <img src="out/set2_epipolar_normalized.png" height="300">
+  <figcaption>Epipolar lines (red) and matched points (blue stars) for the set2 dataset. First image pair: linear least squares eight-point algorithm. Second image pair: normalized eight-point algorithm.</figcaption>
+</figure>
+
+<h2 id="part2">Part Two: Matching Homographies for Image Rectification</h2>
+
+<p> Now that we have the fundamental matrix, we can use it to find the homographies for image rectification. Why rectify? Well, we know that the match for a point in image 1 lies on the epipolar line in image 2. If we warp the epipolar lines 
+  to be horizontal, we can simplify the stereo matching process, effectively reducing the 2D search to a 1D search along the horizontal axis. This makes stereo matching simpler, faster, and less error-prone.
+</p>
+
+<h3>2.1 Finding the Epipoles</h3>
+
+<p> In epipolar geometry, the epipole is the point where all the epipolar lines intersect (equivalently, the image of the other camera's centre), and we need to do two things with it. The first is to find it. The second comes from our goal: we want all the epipolar lines to be horizontal,
+  and therefore parallel to one another, which means moving the epipole to infinity.</p>
+
+<p> To find the epipoles, we use the properties \(F e_1 = 0\) and \(F^T e_2 = 0\) (where \(e_1\) is the epipole in image 1 and \(e_2\) is the epipole in image 2), which tell us that each epipole is a null-space vector of \(F\) or \(F^T\).
+  In the singular value decomposition \(F = U \Sigma V^T\), the right singular vector corresponding to the smallest singular value (the last row of \(V^T\)) gives us the null space.
+  For image 2, we perform the SVD on \(F^T\). For image set 1, the epipoles are below.</p>
+
+<pre>
+e1 [-1.301e+03 -1.427e+02  1.000e+00]
+e2 [ 1.654e+03  4.543e+01  1.000e+00]
+</pre>
+
+<details class="code-block"><summary>Show compute epipole implementation</summary><pre><code>
+def compute_epipole(F):
+    # The epipole e in image 2 satisfies e^T F = 0, i.e. F^T e = 0, so e spans the
+    # null space of F^T. With F^T = U S V^T, that is the right singular vector of
+    # the smallest singular value (last row of V^T).
+    _, _, Vt = np.linalg.svd(F.T)
+    e = Vt[-1]
+    return e / e[2]  # homogeneous coordinates [x y 1]
+
+</code></pre></details>
+
+<h3>2.2 Constructing the Rectifying Homography</h3>
+
+<p>Now that we have the locations of the epipoles, we can move on to constructing our homography (a \(3 \times 3\) matrix that warps an image by acting on its points in homogeneous coordinates). Our goal is to make all the epipolar lines horizontal through a series of transformations. First, we want a translation matrix \(T\), which moves the image
+  centre to the origin; this makes the rotation easier. Next, we want a rotation matrix \(R\), which takes the epipole from its slanted position onto the horizontal axis. Then we want a projective warp \(G\), which maps the epipole to infinity.
+  Lastly, we apply \(T^{-1}\) at the very end to move our coordinate system back to where it was before it was translated. Explicitly, for an image of width \(w\) and height \(h\),</p>
+
+\[ T = \begin{bmatrix} 1 & 0 & -\frac{w}{2} \\ 0 & 1 & -\frac{h}{2} \\ 0 & 0 & 1 \end{bmatrix}. \]
+
+<p>If the translated epipole is \(Te = (\tilde{e}_1, \tilde{e}_2, 1)^T\), the rotation is</p>
+
+\[ R = \begin{bmatrix}
+\alpha \dfrac{\tilde{e}_1}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & \alpha \dfrac{\tilde{e}_2}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & 0 \\
+-\alpha \dfrac{\tilde{e}_2}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & \alpha \dfrac{\tilde{e}_1}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & 0 \\
+0 & 0 & 1 \end{bmatrix}, \]
+
+<p>where \(\alpha = 1\) if \(\tilde{e}_1 \geq 0\) and \(\alpha = -1\) otherwise. After the rotation, the epipole sits at \((f, 0, 1)^T\) on the horizontal axis, and the projective warp that sends it to \((f, 0, 0)^T\) is</p>
+
+\[ G = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ -\frac{1}{f} & 0 & 1 \end{bmatrix}. \]
+
+<p>To see that \(G\) does what we want, note that \(G\,(f, 0, 1)^T = (f, 0, 0)^T\). A homogeneous point whose last coordinate is 0 is a point at infinity, and \((f, 0, 0)^T\) is the point at infinity in the direction of the \(x\)-axis.
+  Every epipolar line passes through the epipole, so after the warp they all pass through that point at infinity. Lines that meet at a point at infinity in the \(x\)-direction are parallel to the \(x\)-axis, so all the epipolar lines become horizontal.
+  Putting the four steps together gives</p>
+
+\[H = T^{-1} G R T.\]
+
+<details class="code-block"><summary>Show compute homography implementation</summary><pre><code>
+def compute_H(e, im):
+    height, width = im.shape[0], im.shape[1]
+    e = e / e[2]
+
+    # 1. Translation: move the image centre to the origin
+    T = np.array([[1, 0, -width / 2.0],
+                  [0, 1, -height / 2.0],
+                  [0, 0, 1]])
+    e_t = T @ e                      # translated epipole (e1, e2, 1)
+    e1, e2 = e_t[0], e_t[1]
+
+    # 2. Rotation: put the translated epipole on the x-axis at (f, 0, 1)
+    alpha = 1.0 if e1 >= 0 else -1.0
+    norm = np.sqrt(e1 ** 2 + e2 ** 2)
+    R = np.array([[ alpha * e1 / norm, alpha * e2 / norm, 0],
+                  [-alpha * e2 / norm, alpha * e1 / norm, 0],
+                  [0, 0, 1]])
+    f = (R @ e_t)[0]
+
+    # 3. Send (f, 0, 1) to (f, 0, 0): a point at infinity on the horizontal axis
+    G = np.array([[1, 0, 0],
+                  [0, 1, 0],
+                  [-1.0 / f, 0, 1]])
+
+    # 4. Undo the translation
+    return np.linalg.inv(T) @ G @ R @ T
+</code></pre></details>
+
+<h3>2.3 Finding a Matching Pair of Homographies</h3>
+
+<p>The last thing that we'll do is find a matching pair of homographies \(H_1\) and \(H_2\). Up to this point, we've only computed a homography for image 2. However, the two homographies need to be consistent with one another so that matching points
+end up in the same row of both rectified images, so there is an additional step to correct for that. In my implementation, I've kept \(H_2\) as is and changed \(H_1\) to match. We're looking for an \(H_1\)
+that minimizes the sum of squared differences between the corresponding points of the images, or \( \sum_i \| H_1 p_i - H_2 p'_i \|^2 \). In this assignment, without derivation, I can tell you that \(H_1 = H_A H_2 M\),
+where \(M\) satisfies \(F = [e_2]_\times M\) and is computed as
+</p>
+
+\[ M = [e_2]_\times F + e_2 v^T, \qquad v^T = [1\ 1\ 1], \]
+
+<p>where \([e_2]_\times\) is the cross-product matrix of \(e_2\). For a vector \(u = (u_1, u_2, u_3)^T\),</p>
+
+\[ [u]_\times = \begin{bmatrix} 0 & -u_3 & u_2 \\ u_3 & 0 & -u_1 \\ -u_2 & u_1 & 0 \end{bmatrix}, \]
+
+<p>and \(H_A\) has the form</p>
+
+ \[ H_A = \begin{bmatrix} 
+ a_1 & a_2 & a_3 \\ 
+ 0 & 1 & 0 \\ 
+ 0 & 0 & 1 
+ \end{bmatrix}. \]
+
+ <p>where \((a_1, a_2, a_3)\) are the elements of a vector \(a\) that we still have to solve for. This form of \(H_A\) comes from Hartley's rectification method. Notice that we're only changing the \(x\)-coordinates of the points, and not the \(y\)-coordinates.
+  This is because \(H_2\) already makes the epipolar lines horizontal, and we don't want to ruin the rectification, only to slide or stretch the points horizontally.
+ </p>
+
+ <p>The hatted quantities are the points after applying the intermediate rectifying transformations. Let \(H_0 = H_2 M\), so that \(H_1 = H_A H_0\). Then
+  \(\hat{p}_i = H_0 p_i\) and \(\hat{p}'_i = H_2 p'_i\), each divided by its third coordinate, and \((\hat{x}_i, \hat{y}_i)\) and \((\hat{x}'_i, \hat{y}'_i)\) are their coordinates. \(M\) is a homography that is consistent
+  with \(F\) (in the sense that \(F = [e_2]_\times M\)), and it already lines up the rows of the two images, but it is not unique, which is why \(H_A\) is needed.</p>
+
+ <p>Because the \(y\)-coordinates already agree, this reduces to making the \(x\)-coordinates agree, which is the linear least-squares problem \( W a = b \) with </p>
+  
+  \[ W = \begin{bmatrix} \hat{x}_1 & \hat{y}_1 & 1 \\ \vdots & \vdots & \vdots \\ \hat{x}_N & \hat{y}_N & 1 \end{bmatrix}, \qquad
+  b = \begin{bmatrix} \hat{x}'_1 \\ \vdots \\ \hat{x}'_N \end{bmatrix}. \] 
+  
+  <p>Solve \(a = (W^T W)^{-1} W^T b\) to get \(a = (a_1, a_2, a_3)^T\).</p>
+
+<details class="code-block"><summary>Show matching homographies implementation</summary><pre><code>
+def compute_matching_homographies(e2, F, im2, points1, points2):
+    e2 = e2 / e2[2]
+    H2 = compute_H(e2, im2)
+
+    # Cross-product matrix [e]_x, so that [e]_x v = e x v
+    e_x = np.array([[0, -e2[2], e2[1]],
+                    [e2[2], 0, -e2[0]],
+                    [-e2[1], e2[0], 0]])
+    v = np.array([[1.0, 1.0, 1.0]])
+    M = e_x @ F + np.outer(e2, v)
+
+    # H0 = H2 M maps image 1 into the rectified frame (up to the free shear H_A)
+    H0 = H2 @ M
+    p1_hat = (H0 @ points1.T).T
+    p1_hat /= p1_hat[:, 2:3]
+    p2_hat = (H2 @ points2.T).T
+    p2_hat /= p2_hat[:, 2:3]
+
+    # Least squares W a = b: choose (a1, a2, a3) so that x-coordinates line up
+    W = p1_hat                       # rows [x1_hat, y1_hat, 1]
+    b = p2_hat[:, 0]                 # x2_hat
+    a, _, _, _ = np.linalg.lstsq(W, b, rcond=None)
+
+    H_A = np.array([[a[0], a[1], a[2]],
+                    [0, 1, 0],
+                    [0, 0, 1]])
+    H1 = H_A @ H0
+    return H1, H2
+</code></pre></details>
+
+
+<h3>2.4 The Rectified Images</h3>
+
+<figure>
+  <img src="out/set1_compute_epipole.png" height="300">
+  <figcaption>Rectified image pair for set1, after applying \(H_1\) and \(H_2\). The red epipolar lines (matched points in blue) are now horizontal.</figcaption>
+</figure>
+
+<p>Why does rectification make it easier to find corresponding points? In the rectified pair, the epipolar lines are parallel and horizontal, so a point and its match lie on the same row. For set1, matched points differ by only 0.8568 pixels in the vertical direction on average. Instead of searching a slanted line in a 2D image, we only have to search along one row (a 1D search), which is faster, has fewer false matches, 
+  and lets simple stereo matching methods work directly on rows.
+</p>
+
+
+<h2 id="part3">Part Three: The Factorization Method</h2>
+
+<p>In case you thought the assignment topic so far has been clickbait, I'm here to tell you that it is not. We can do 3D reconstruction! The Tomasi-Kanade factorization method takes multiple images of an object
+  and reconstructs its 3D shape and the camera motion under a certain set of assumptions.
+</p>
+
+<h3>3.1 The Observation Matrix and the Affine Camera Model</h3>
+
+<p>Suppose we track \(N\) points through \(K\) images. For every image, we have an \((x, y)\) location for each feature. We can then construct an observation matrix, \(D\), of size \(2K \times N\). Since we have two images (\(K = 2\)), the matrix is \(4 \times N\).
+  Although Tomasi-Kanade factorization is often presented using many frames, two views are enough for a rank-3 factorization of the centred \(4 \times N\) measurement matrix. However, two views are not enough to pin down the true (metric) structure:
+  the recovered motion and structure are only determined up to an affine transformation, and some ambiguity remains even when the orthographic camera constraints are used (for example, a reflection in depth). A unique metric reconstruction generally needs at least three views.
+</p>
+
+\[ D = \begin{bmatrix}
+x_{11} & x_{12} & \cdots & x_{1N} \\
+y_{11} & y_{12} & \cdots & y_{1N} \\
+x_{21} & x_{22} & \cdots & x_{2N} \\
+y_{21} & y_{22} & \cdots & y_{2N}
+\end{bmatrix}. \]
+
+<p>Here \((x_{ij}, y_{ij})\) is the location of feature \(j\) in image \(i\). Each pair of rows corresponds to one camera image, and each column is one tracked feature point. Then, we centre each row by subtracting its mean, which removes the camera translation (for an affine camera, an image point is \(x = A X + t\), so subtracting the mean of the points cancels the translation \(t\) when the 3D points are measured from their centroid), so that \(D\) becomes the product of a motion matrix and a structure matrix. The Tomasi-Kanade factorization method assumes an orthographic (affine) camera model. Instead of perspective projection, the model
+  assumes that the image coordinates depend linearly on the 3D coordinates, which is a good approximation when the object is far from the camera relative to its depth variation. This lets us factor \(D\) into a motion matrix \(M\) and a structure
+  matrix \(S\), so that \(D = M S\). Here, \(S\) contains all the 3D points,
+</p>
+
+\[S = \begin{bmatrix}
+X_1 & X_2 & \cdots & X_N \\
+Y_1 & Y_2 & \cdots & Y_N \\
+Z_1 & Z_2 & \cdots & Z_N
+\end{bmatrix}\]
+
+<p>The size of \(S\) is \(3 \times N\), with each column corresponding to one reconstructed 3D point \((X_j, Y_j, Z_j)^T\). \(M\) is the motion matrix, and has the form</p>
+
+\[M = \begin{bmatrix}
+r_{11} & r_{12} & r_{13} \\
+r_{21} & r_{22} & r_{23} \\
+\vdots & \vdots & \vdots \\
+r_{2K,1} & r_{2K,2} & r_{2K,3}
+\end{bmatrix}.\]
+
+<p>The size of \(M\) is \(2K \times 3\) (here \(4 \times 3\)), and each pair of rows describes one camera's viewing directions (its image \(x\)-axis and \(y\)-axis).</p>
+
+<p>One of the properties of the (centred) observation matrix is that its rank is at most 3. This will be important later when we do singular value decomposition! One way to think
+  about it is that in \(D = M S\), \(M\) has dimensions \(2K \times 3\) and \(S\) has dimensions \(3 \times N\), so \(M\) only has three columns and the rank of \(D\) is 3 or less. Another way to think about it is that all of the image measurements are generated from
+  three-dimensional scene geometry, so we only have three independent variables, \(X\), \(Y\), and \(Z\).
+</p>
+
+<h3>3.2 Singular Value Decomposition of the Observation Matrix</h3>
+
+<p>After taking the SVD of the centred \(D\) for the set1 images, \(D = U \Sigma V^T\), I get singular values of 959.6, 540.5, 184.4, and 27.92. There are four non-zero singular values because \(D\) has only four rows, so it has at most four singular values, and the fourth is not exactly zero in practice: real cameras are not perfectly affine,
+  and the matched points are noisy and pixel-quantized. In the idealized version, with exactly affine cameras and perfect noise-free matches, \(D = M S\) would have rank 3, so we would expect exactly three non-zero singular values
+  (and the fourth would be zero). So now, we truncate the SVD to its top three components to get a good approximation of \(D\) back:
+</p>
+
+\[D \approx U_3 \Sigma_3 V_3^T\]
+
+<p>where \(U_3\) holds the first three columns of \(U\), \(\Sigma_3\) is the \(3 \times 3\) diagonal matrix of the top three singular values, and \(V_3^T\) holds the first three rows of \(V^T\). To recover \(M\) and \(S\) from the approximated \(D\),
+  my code uses \(M = U_3 \Sigma_3\) and \(S = V_3^T\). (Splitting the singular values evenly, with \(M = U_3 \Sigma_3^{1/2}\) and \(S = \Sigma_3^{1/2} V_3^T\), is equally valid, because the two choices differ only by an invertible matrix; see the next paragraph.)</p>
+
+<p>In summary, my implementation does the following:</p>
+
+<ol>
+  <li>Stack the \(x\) and \(y\) coordinates of every matched point in the two images into the \(4 \times N\) matrix \(D\).</li>
+  <li>Subtract the mean of each row from that row (centring).</li>
+  <li>Compute the SVD of the centred \(D\).</li>
+  <li>Keep the top three singular values and vectors, and return \(M = U_3 \Sigma_3\) (motion) and \(S = V_3^T\) (structure).</li>
+</ol>
+
+<details class="code-block"><summary>Show Tomasi-Kanade Factorization implementation</summary><pre><code>
+def factorization_method(points_im1, points_im2):
+    # Measurement matrix D (2M x N): x and y coordinates of every point in each image.
+    # Here M = 2 cameras, so D is 4 x N.
+    D = np.vstack((points_im1[:, 0], points_im1[:, 1],
+                   points_im2[:, 0], points_im2[:, 1]))
+
+    # Center each row at the centroid of its points. This removes the translation of
+    # the affine cameras, leaving D = (motion) * (structure) with rank 3.
+    D = D - D.mean(axis=1, keepdims=True)
+
+    # SVD of the centered measurement matrix
+    U, S, Vt = np.linalg.svd(D, full_matrices=False)
+    print("Singular values of D:", S)
+
+    # Keep only the top 3 singular values (rank-3 factorization D ~ M S)
+    motion = U[:, :3] @ np.diag(S[:3])    # 2M x 3 : camera (motion) matrix
+    structure = Vt[:3, :]                 # 3 x N  : 3D structure
+    return structure, motion
+</code></pre></details>
+
+<h3>3.3 Comparison with the Ground Truth</h3>
+
+<p>This reconstruction is not unique: for any invertible \(3 \times 3\) matrix \(A\), we have \(D = (MA)(A^{-1}S)\), so there are many pairs \((M, S)\) that produce the same \(D\). The SVD therefore gives the structure only up to such a transform.
+  This is why my reconstruction has the same overall shape as the ground truth but is rotated and at a different scale (compare the axis ranges in the figure below, about \(\pm 0.4\) versus 0 to 25). The best
+  linear map that I'm able to construct from my reconstruction to the ground truth fits well, leaving about 9.167% relative error. The rest of the difference comes from noise, from the affine approximation, and from the fact that I did not enforce any
+  metric constraints (such as orthonormal rows of \(M\)) that would remove a possible leftover shear.
+</p>
+
+<figure>
+  <img src="out/p3_set1.png" height="300">
+  <figcaption>Left: 3D structure reconstructed with the Tomasi-Kanade factorization method. Right: the ground truth, set1 dataset.</figcaption>
+</figure>
+
+<h3>3.4 Using a Subset of the Points</h3>
+
+<p>I repeated the process on the <code>set1_subset</code> data, which uses only 18 of the points, and the reconstruction is shown below.</p>
+
+<figure>
+  <img src="out/p3_set1_subset.png" height="300">
+  <figcaption>Left: 3D structure reconstructed with the Tomasi-Kanade factorization method using a subset of the points. Right: the ground truth, <code>set1_subset</code> dataset.</figcaption>
+</figure>
+
+<table>
+  <caption>Singular values of the centred observation matrix \(D\) for the full set1 data and for the subset of points.</caption>
+  <tr><th>Dataset</th><th>Number of points</th><th>\(\sigma_1\)</th><th>\(\sigma_2\)</th><th>\(\sigma_3\)</th><th>\(\sigma_4\)</th></tr>
+  <tr><td>set1</td><td>37</td><td>959.6</td><td>540.5</td><td>184.4</td><td>27.92</td></tr>
+  <tr><td>set1_subset</td><td>18</td><td>264.5</td><td>210.1</td><td>7.219</td><td>5.129</td></tr>
+</table>
+
+<p>If you feel as if the reconstruction looks off, you're right! This is because the 18 points are almost coplanar. (Centring the ground-truth 3D points of the subset and taking their SVD gives singular values of about 17.28, 14.18, and 0.3752, so
+  they really do lie close to a plane.) In the singular values above, set1 shows a clear fall-off after the third value (184.4 down to 27.92), as expected for a rank-3 structure plus noise. For the subset, the fall-off instead occurs after the second value
+  (210.1 down to 7.219), and the third and fourth values are very similar (7.219 and 5.129). This is how I know the points are close to coplanar: the points effectively span only two dimensions, so the third dimension is dominated by noise.
+  That is why the subset reconstruction is flattened and distorted and no longer resembles the ground truth. All of the singular values are also smaller for the subset, because there are fewer points.
+</p>
+
+<h2 id="part4">Part Four: Triangulation in Structure from Motion</h2>
+
+<h3>4.1 Initial Estimates of \(R\) and \(T\)</h3>
+
+<p>So far, we've tackled 3D reconstruction under an affine camera model. To reconstruct a scene outside of that assumption, we have to recover the cameras and the 3D points using projective geometry. In this problem, we'll move on
+  from the set1 and set2 images and use a set of statue images! We're no longer assuming that the image coordinates depend linearly on the 3D coordinates, so this process is a bit more complicated. Since our object isn't moving and the camera is,
+  we can characterize the camera's movement by a rotation matrix \(R\) and a translation vector \(T\). In Part One, we talked about the fundamental matrix. This matrix is expressed in pixel coordinates and depends on the camera intrinsics
+  (such as the focal length and the principal point), which are not part of the true geometric relationship between the two cameras. For our purpose of finding epipolar lines, though, the fundamental matrix worked beautifully.
+</p>
+
+<figure>
+  <div class="image-row">
+    <img src="data/statue/images/B21.jpg" alt="Statue image 1" loading="lazy">
+    <img src="data/statue/images/B22.jpg" alt="Statue image 2" loading="lazy">
+    <img src="data/statue/images/B23.jpg" alt="Statue image 3" loading="lazy">
+    <img src="data/statue/images/B24.jpg" alt="Statue image 4" loading="lazy">
+    <img src="data/statue/images/B25.jpg" alt="Statue image 5" loading="lazy">
+  </div>
+  <figcaption>Five images of a statue from different perspectives, statue image set.</figcaption>
+</figure>
+
+<p>The following equations summarize the projective camera model, deep breath! A 3D point \(P\) (in homogeneous coordinates) is projected onto a 2D image point \(p\) (also in homogeneous coordinates, and equal only up to scale) by</p>
+
+\[p = MP\]
+
+<p>where the camera matrix is</p>
+
+\[M = K[R \mid T].\]
+
+<p>\(K\) is the camera intrinsic matrix, which depends on the camera and generally stays fixed. It has the form</p>
+
+\[K = \begin{bmatrix}
+f_x & 0 & c_x \\
+0 & f_y & c_y \\
+0 & 0 & 1
+\end{bmatrix}.\]
+
+<p>In this assignment, the code uses \(f_x = f_y = 719.5\) (the focal length in pixels) and \(c_x = c_y = 0\).</p>
+
+<p>Once the calibration is known, the essential matrix is \(E = K^T F K\). The fundamental matrix relates matching points in pixel coordinates, whereas the essential matrix relates matching points in normalized camera coordinates (\(\hat{x} = K^{-1}p\), for which matches satisfy \(\hat{x}'^{T} E \hat{x} = 0\)), so it depends only on how the
+  cameras are positioned relative to one another. The essential matrix encodes the relative rotation and translation between two calibrated cameras. Once \(E\) is known, we can recover the relative camera motion up to the unavoidable scale ambiguity in the translation. 
+  If we can pull \(R\) and \(T\) out of \(E\), we know where the cameras are relative to each other, and then we can triangulate the matching points to recover the 3D structure.
+</p>
+
+<p>A remarkable result in computer vision is that \(E = [T]_\times R\), which is built from the rotation and translation we mentioned earlier. \([T]_\times\) is a skew-symmetric matrix,</p>
+
+\[[T]_\times = \begin{bmatrix}
+0 & -t_z & t_y \\
+t_z & 0 & -t_x \\
+-t_y & t_x & 0
+\end{bmatrix}.\]
+
+<p>(Since \(E\) is only defined up to scale, \(T\) can only be recovered up to scale as well.) To find \(R\) and \(T\), we start by using our best partner in crime this assignment, and compute the SVD. A perfect essential matrix has two equal non-zero singular values and one
+  zero singular value. (For the first pair of statue images, the singular values of my \(E\) are 4.075, 4.047, and 6.214e-17, which is very close.) We can write \(E = MQ\), where \(M = U Z U^T\) (not to be confused with the camera matrix) and
+  \(Q = U W V^T\) or \(U W^T V^T\), with
+</p>
+
+\[Z = \begin{bmatrix}
+0 & 1 & 0 \\
+-1 & 0 & 0 \\
+0 & 0 & 0
+\end{bmatrix}
+\qquad \text{and} \qquad
+W = \begin{bmatrix}
+0 & -1 & 0 \\
+1 & 0 & 0 \\
+0 & 0 & 1
+\end{bmatrix}.\]
+
+<p>Note that this factorization of \(E\) only guarantees that \(Q\) is orthogonal, so to find a rotation, we compute \(R = \det(Q)\, Q\). \(T\) is the third column of \(U\), up to a sign. This gives us 2 rotations and 2 translation signs, and thus 4 possibilities
+  for \((R, T)\).
+</p>
+
+<details class="code-block"><summary>Show estimating initial RT implementation</summary><pre><code>
+def estimate_initial_RT(E):
+    U, S, Vt = np.linalg.svd(E)
+    W = np.array([[0, -1, 0],
+                  [1,  0, 0],
+                  [0,  0, 1]])
+
+    # E = M Q with Q = U W V^T or U W^T V^T. Q is only guaranteed orthogonal, so
+    # multiply by det(Q) (= +-1) to turn it into a proper rotation: R = det(Q) Q
+    Q1 = U @ W @ Vt
+    Q2 = U @ W.T @ Vt
+    R1 = np.linalg.det(Q1) * Q1
+    R2 = np.linalg.det(Q2) * Q2
+
+    # The translation is the third column of U, up to sign
+    T = U[:, 2]
+
+    # 2 rotations x 2 translation signs = 4 candidate (R, T) pairs
+    RT = np.zeros((4, 3, 4))
+    for i, (R, t) in enumerate([(R1, T), (R1, -T), (R2, T), (R2, -T)]):
+        RT[i, :, :3] = R
+        RT[i, :, 3] = t
+    return RT
+</code></pre></details>
+
+<p>For the first pair of images in the statue set, these are the four estimated \([R \mid T]\) matrices. The third one matches the example \(R, T\) given in the assignment.
+  (hint, hint, wink, wink: only one of them is correct)
+</p>
+
+<pre>
+Estimated RT:
+ [[[   0.9831   -0.1179   -0.1404    0.9994]
+   [  -0.1193   -0.9929 -0.001475  -0.00887]
+   [  -0.1392   0.01819   -0.9901   0.03311]]
+
+  [[   0.9831   -0.1179   -0.1404   -0.9994]
+   [  -0.1193   -0.9929 -0.001475   0.00887]
+   [  -0.1392   0.01819   -0.9901  -0.03311]]
+
+  [[   0.9736  -0.09879   -0.2056    0.9994]
+   [   0.1019    0.9948  0.004545  -0.00887]
+   [   0.2041  -0.02537    0.9786   0.03311]]
+
+  [[   0.9736  -0.09879   -0.2056   -0.9994]
+   [   0.1019    0.9948  0.004545   0.00887]
+   [   0.2041  -0.02537    0.9786  -0.03311]]]
+</pre>
+
+<h3>4.2 Linear Estimate of a 3D Point</h3>
+
+<p>So we still don't have a single \(R, T\), because we don't know which of the four is the physically correct one. Intuitively, the same 2D images could be explained by several different camera arrangements, so we need a way to test each candidate.
+  The idea is to triangulate the matched points using each candidate and check whether the resulting 3D points make physical sense (we'll do this in Section 4.4). Real correspondences contain noise, so the rays through the matched image points
+  generally won't intersect exactly, and we'll find the 3D point by least squares. The first thing we need is a way to find a 3D point from its image points and camera matrices.
+</p>
+
+<p>For each image \(i\), we said that \(p_i = M_i P\) (up to scale), where \(P\) is the homogeneous 3D point, \(p_i\) is the homogeneous image coordinate of the point, and \(M_i\) is the projective camera matrix. Writing \(m_i^{kT}\) for the \(k\)-th row of \(M_i\),
+  this means \(p_{i,1} = \dfrac{m_i^{1T} P}{m_i^{3T} P}\) and \(p_{i,2} = \dfrac{m_i^{2T} P}{m_i^{3T} P}\). Cross-multiplying gives two equations that are linear in \(P\): \((p_{i,1} m_i^{3T} - m_i^{1T})P = 0\) and
+  \((p_{i,2} m_i^{3T} - m_i^{2T})P = 0\). Stacking these for all \(n\) images gives the matrix \(A\):</p>
+
+\[A = \begin{bmatrix}
+p_{1,1} m_1^{3T} - m_1^{1T} \\
+p_{1,2} m_1^{3T} - m_1^{2T} \\
+\vdots \\
+p_{n,1} m_n^{3T} - m_n^{1T} \\
+p_{n,2} m_n^{3T} - m_n^{2T}
+\end{bmatrix}.\]
+
+<p>where \(p_{i,1}\) and \(p_{i,2}\) are the \(x\) and \(y\) coordinates in image \(i\), and \(m_i^{kT}\) is the \(k\)-th row of \(M_i\). We then solve \(AP = 0\) subject to \(\|P\| = 1\) using the SVD: the right singular vector corresponding to the smallest
+  singular value is the homogeneous 3D point, and dividing by its fourth entry gives the 3D point itself.</p>
+
+<details class="code-block"><summary>Show linear estimate of 3D point implementation</summary><pre><code>
+def linear_estimate_3d_point(image_points, camera_matrices):
+    M = image_points.shape[0]
+    A = np.zeros((2 * M, 4))
+    for i in range(M):
+        x, y = image_points[i]
+        m1, m2, m3 = camera_matrices[i]          # rows of the camera matrix M_i
+        A[2 * i]     = x * m3 - m1               # p_{i,1} m^3 - m^1
+        A[2 * i + 1] = y * m3 - m2               # p_{i,2} m^3 - m^2
+
+    # Solve A P = 0 (||P|| = 1): right singular vector of the smallest singular value
+    _, _, Vt = np.linalg.svd(A)
+    P = Vt[-1]
+    return P[:3] / P[3]                          # back from homogeneous coordinates
+</code></pre></details>
+
+<p>The sum of absolute differences between my estimated 3D point and the expected point for the first two statue images is 0.002924. This is small, so the linear estimate is working.</p>
+
+<h3>4.3 Nonlinear Optimization of 3D Points</h3>
+
+<p>Perhaps we can do better than the linear estimate by using an iterative nonlinear optimization method, which needs some kind of residual. A simple choice is the reprojection error. For each image \(i\), given the camera matrix \(M_i\) and the 3D point \(P\), we compute
+  \(y = M_i P\) and find the projected image coordinates \(p'_i\), which are a function of \(y\). Using the measured image coordinates \(p_i\), the reprojection error is \(e_i = p'_i - p_i\):</p>
+
+\[p'_i = \frac{1}{y_3}\begin{bmatrix} y_1 \\ y_2 \end{bmatrix}, \qquad e_i = p'_i - p_i.\]
+
+<p>Each \(e_i\) has two entries, so stacking the errors of all \(n\) images gives a vector \(e\) of length \(2n\). The Jacobian \(J\) contains the derivatives of these errors with respect to the three coordinates of \(P\), so it tells us how the error changes as we move
+  the point along each dimension. It is a \(2n \times 3\) matrix:</p>
+
+\[J = \begin{bmatrix}
+\dfrac{\partial e_1}{\partial P_1} & \dfrac{\partial e_1}{\partial P_2} & \dfrac{\partial e_1}{\partial P_3} \\
+\vdots & \vdots & \vdots \\
+\dfrac{\partial e_n}{\partial P_1} & \dfrac{\partial e_n}{\partial P_2} & \dfrac{\partial e_n}{\partial P_3}
+\end{bmatrix}.\]
+
+<p>Using the quotient rule, for example, the derivative of the first entry of \(p'_i\) with respect to \(P_j\) is
+  \(\dfrac{\partial p'_{i,1}}{\partial P_j} = \dfrac{M_{i,1j}\, y_3 - y_1 M_{i,3j}}{y_3^2}\) for \(j = 1, 2, 3\), where \(M_{i,kj}\) is the entry in row \(k\) and column \(j\) of \(M_i\).</p>
+
+<details class="code-block"><summary>Show reprojection error and Jacobian implementation</summary><pre><code>
+def reprojection_error(point_3d, image_points, camera_matrices):
+    M = camera_matrices.shape[0]
+    P = np.append(point_3d, 1.0)                 # homogeneous 3D point
+    error = np.zeros(2 * M)
+    for i in range(M):
+        y = camera_matrices[i] @ P               # y = M_i P
+        p_proj = y[:2] / y[2]                    # p'_i = (y1/y3, y2/y3)
+        error[2 * i:2 * i + 2] = p_proj - image_points[i]   # e_i = p'_i - p_i
+    return error
+
+def jacobian(point_3d, camera_matrices):
+    M = camera_matrices.shape[0]
+    P = np.append(point_3d, 1.0)
+    J = np.zeros((2 * M, 3))
+    for i in range(M):
+        y = camera_matrices[i] @ P
+        # Quotient rule on p'_1 = y1/y3 and p'_2 = y2/y3, with dy_k/dP = first three
+        # entries of the k-th row of M_i
+        dy = camera_matrices[i][:, :3]           # 3 x 3, row k = dy_k / dP
+        J[2 * i]     = (dy[0] * y[2] - y[0] * dy[2]) / y[2] ** 2
+        J[2 * i + 1] = (dy[1] * y[2] - y[1] * dy[2]) / y[2] ** 2
+    return J
+</code></pre></details>
+
+<p>I get an error difference of 8.301e-07 and a Jacobian difference of 1.817e-08, so the reprojection error and Jacobian are working. Now we can implement the Gauss-Newton algorithm, which finds an approximation of the 3D point that minimizes the reprojection error.
+  What this algorithm does is first linearize the error around the current estimate, \(e(\hat{P} + \delta) \approx e(\hat{P}) + J\delta\), and then choose the step \(\delta\) that minimizes the squared length of this linearized error. The result is the update
+</p>
+
+\[\hat{P} \leftarrow \hat{P} - (J^T J)^{-1} J^T e,\]
+
+<p>where \(J\) and \(e\) are evaluated at the current estimate \(\hat{P}\). Each iteration linearizes the error and solves a small least-squares problem. This process is not guaranteed to converge, so we need a good starting point, and the linear estimate from earlier
+  provides one. In my code, I iterate 10 times.
+</p>
+
+<details class="code-block"><summary>Show non-linear estimate of 3D point implementation</summary><pre><code>
+def nonlinear_estimate_3d_point(image_points, camera_matrices):
+    # Gauss-Newton, initialized with the linear estimate
+    P = linear_estimate_3d_point(image_points, camera_matrices)
+    for _ in range(10):
+        e = reprojection_error(P, image_points, camera_matrices)
+        J = jacobian(P, camera_matrices)
+        P = P - np.linalg.inv(J.T @ J) @ J.T @ e   # P <- P - (J^T J)^-1 J^T e
+    return P
+</code></pre></details>
+
+<p>To verify that the nonlinear estimate is better than the linear one, I compared the norm of the reprojection error on the provided unit-test point. It is 98.74 for the linear method and 95.59 for the nonlinear method, so the Gauss-Newton refinement lowers the error.</p>
+
+<h3>4.4 Estimating \(R\) and \(T\) from \(E\)</h3>
+
+<p>Okay, so we've got 4 estimates of \([R \mid T]\), a triangulation method, and an error metric. Now let's tackle the problem of which estimate is the correct one. For each candidate, I triangulate the 3D point of every pair of correspondences,
+  using the camera matrices \(K[I \mid 0]\) for camera 1 and \(K[R \mid T]\) for camera 2. The triangulated point is expressed in camera 1's frame, so its depth in camera 1 is just its \(Z\) coordinate. To test the depth in camera 2, I first transform the point
+  into camera 2's frame with \(RP + T\) and look at the \(Z\) coordinate of the result. A point with negative depth would be behind the camera, which cannot happen in a real image. The correct \((R, T)\) pair is the one for which the most 3D points have
+  positive depth in both cameras. (I count points rather than rejecting a candidate for a single bad point, because noisy matches can produce a few bad points even for the correct pair.)
+</p>
+
+<details class="code-block"><summary>Show estimate of RT from E implementation</summary><pre><code>
+def estimate_RT_from_E(E, image_points, K):
+    candidates = estimate_initial_RT(E)
+    N = image_points.shape[0]
+
+    # First camera is at the origin: K [I | 0]
+    M1 = K @ np.hstack((np.eye(3), np.zeros((3, 1))))
+
+    best_count, best_RT = -1, candidates[0]
+    for RT in candidates:
+        camera_matrices = np.zeros((2, 3, 4))
+        camera_matrices[0] = M1
+        camera_matrices[1] = K @ RT
+
+        count = 0
+        for j in range(N):
+            # 3D point, expressed in the first camera's frame
+            P = linear_estimate_3d_point(image_points[j], camera_matrices)
+            depth1 = P[2]                               # z in camera 1
+            depth2 = (RT[:, :3] @ P + RT[:, 3])[2]      # z in camera 2
+            if depth1 > 0 and depth2 > 0:
+                count += 1
+
+        if count > best_count:
+            best_count, best_RT = count, RT
+    return best_RT
+</code></pre></details>
+
+<p>On the test case, the \(R, T\) that this function returns matches the example \(R, T\) from the assignment.</p>
+
+<h3>4.5 The Final Reconstruction and Reconstructing a Larger Scene</h3>
+
+<p>Putting it all together, the full pipeline works on the five statue images (four consecutive image pairs). For each pair, it estimates \(E\) from the fundamental matrix, picks the correct \(R, T\) with <code>estimate_RT_from_E()</code>, and triangulates the
+  matched points. It then refines the camera motion and the 3D points with bundle adjustment, merges the pairs into one reconstruction, and finally triangulates the dense matches with the nonlinear estimate. Below is the 3D reconstruction of the statue! The interactive plot can be rotated by dragging
+  and zoomed with the scroll wheel, and a static view is included underneath it.</p>
+
+<iframe src="statue_3d.html" title="Interactive 3D reconstruction of the statue" width="100%" height="600" style="border:1px solid #ddd;" loading="lazy"></iframe>
+
+<figure>
+  <img src="out/p4_statue.png" height="500">
+  <figcaption>Final 3D reconstruction of the statue, viewed from the front. The head, body and base are visible, and some noisy outlier points remain.</figcaption>
+</figure>
+
+<p>Now what if we wanted to reconstruct a larger scene, such as a house? That would likely be harder for several reasons:</p>
+
+<ul>
+  <li>Occlusion and visibility: a house can't be seen from all sides at once, and parts of it hide other parts. Each 3D point is visible in only a few images, so we have fewer correspondences per point, and some views barely overlap. (Although, this is also an issue with the statue.)
+  </li>
+  <li>Larger scale and depth range: parts of a house can be much closer to or farther from the camera than others, so the image scale and the triangulation accuracy vary a lot, and distant points are triangulated poorly because the rays are nearly parallel.</li>
+  <li>Hard-to-match surfaces: walls, roofs and windows are often flat, textureless, repetitive or reflective, which gives few reliable features and many false matches.</li>
+  <li>More images and accumulated error: covering the whole house takes many more images, so small errors in each estimated \(R, T\) accumulate as we chain them together, and bundle adjustment becomes much more expensive.</li>
+  <li>Changing conditions: over a longer capture, lighting and shadows change, and moving objects (trees, people, cars) violate the assumption that the scene is static.</li>
+</ul>
