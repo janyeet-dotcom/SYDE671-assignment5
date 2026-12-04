@@ -84,7 +84,7 @@ In this final assignment of SYDE671, we're exploring optical flow, where from tw
 describes the apparent motion of objects in the scene. This problem has applications in video compression, object tracking, and autonomous navigation.
 Pretty cool stuff! If we think back to previous assignments, it'd be magical if we could come up with a matrix or a transformation that could tell us 
 exactly where a point in one image corresponds to a point in another image. Unfortunately, if you think about what optical flow entails, you can quickly
-image scenarios to see that this is not possible in general, as we can have a scene where two objects move independently from one another. Or if you think
+imagine scenarios to see that this is not possible in general, as we can have a scene where two objects move independently from one another. Or if you think
 about even just a person walking, their limbs are moving at a different speed than their torso, and then you confuse yourself and cry. 
 </p>
 
@@ -96,7 +96,7 @@ at time \(t+1\), where \((u,v)\) is the motion vector, we can express the relati
 </p>
 
 \[
-I(u,v,t) \quad \text{and} \quad I(x+u,y+v,t+1)
+I(x,y,t) \quad \text{and} \quad I(x+u,y+v,t+1)
 \]
 
 <p>and we want to estimate the motion vectors \((u,v)\) for each pixel.</p>
@@ -108,7 +108,7 @@ I(u,v,t) \quad \text{and} \quad I(x+u,y+v,t+1)
 </p>
 
 \[
-I(u,v,t) = I(x+u,y+v,t+1)
+I(x,y,t) = I(x+u,y+v,t+1)
 \]
 
 <p>Using a first order Taylor expansion around the point \((x,y,t)\),</p>
@@ -178,38 +178,46 @@ b = \begin{bmatrix}
 \sum I_x I_y & \sum I_y^2 
 \end{bmatrix}\]
 
-<p>If both eigenvalues are close to zero, this indicates that the image is relatively flat in that region, and the motion estimation may 
-  be unreliable. If one of the eigenvalues is significantly larger than the other, it suggests that the image has strong edges in one direction, 
-  which can improve the reliability of motion estimation, this is the aperture problem we talked about earlier. And finally, if the eigenvalues 
-  are both large, it suggests that the image has significant variation in all directions, which can lead to more robust motion estimation. It is due 
-  to this property that the matrix \(A^T A\) is rank 2, as both eigenvalues need to be sufficiently large to solve for a unique u and v.
+<p>We need both eigenvalues to be large enough. \(A^TA\) must have rank 2 to be invertible, which is what gives a unique \((u,v)\).
+  If both eigenvalues are near zero, the region is flat and tells us almost nothing about motion. If only one is large, the region is an edge: only the motion
+  normal to the edge is constrained, and motion along it is unknown (the aperture problem). If both are large, the gradients vary in direction, as at a corner or
+  rich texture, and both components can be estimated.
 </p>
+
+<h3>Implementation and Thresholds</h3>
+<ul>
+  <li>Images are converted to grayscale and mapped to [0, 1]. 8-bit images are divided by 255; images with values above 255 (16-bit) are min-max normalized per frame.</li>
+  <li>Both frames are pre-smoothed with a Gaussian (\(\sigma = 1\)).</li>
+  <li>\(I_x\) and \(I_y\) use 3×3 Sobel kernels (divided by 8) on the average of the two frames; \(I_t = I_2 - I_1\).</li>
+  <li>The structure tensor entries are window <em>sums</em>, with zero padding at the image border.</li>
+  <li>Flow is set to zero where \(\lambda_{min}(A^TA) \le \tau = 0.01\).</li>
+</ul>
 
 <p>I tested this approach on three sets of images, the synth (window size 9x9 and 15x15), sphere (window size 15x15 and 21x21), and corridor 
   (window size 15x15 and 21x21), the quiver plots shown below.
 </p>
 
 <figure>
-  <img src="out\SYNTH_LK_9.png" width="48%" loading="lazy">
-   <img src="out\SYNTH_LK_15.png" width="48%" loading="lazy">
+  <img src="out/SYNTH_LK_9.png" width="48%" loading="lazy">
+   <img src="out/SYNTH_LK_15.png" width="48%" loading="lazy">
   <figcaption>Synth quiver plots with window size 9x9 and 15x15</figcaption>
 </figure>
 
 <figure>
-  <img src="out\SPHERE_LK_15.png" width="48%" loading="lazy">
-   <img src="out\SPHERE_LK_21.png" width="48%" loading="lazy">
+  <img src="out/SPHERE_LK_15.png" width="48%" loading="lazy">
+   <img src="out/SPHERE_LK_21.png" width="48%" loading="lazy">
   <figcaption>Sphere quiver plots with window size 15x15 and 21x21</figcaption>
 </figure>
 
 <figure>
-  <img src="out\CORRIDOR_LK_15.png" width="48%" loading="lazy">
-   <img src="out\CORRIDOR_LK_21.png" width="48%" loading="lazy">
+  <img src="out/CORRIDOR_LK_15.png" width="48%" loading="lazy">
+   <img src="out/CORRIDOR_LK_21.png" width="48%" loading="lazy">
   <figcaption>Corridor quiver plots with window size 15x15 and 21x21</figcaption>
 </figure>
 
 <h3>General Observations</h3>
 
-<p>Tau represents the threshold where pixels are skipped if the smallest eigenvalue is below 0.01. It works well on the synth pair, where the flow is a clean translation of about (0.37, −0.87) px. On the sphere it picks out 
+<p>Tau represents the threshold where pixels are skipped if the smallest eigenvalue is below 0.01. It works well on the synth pair, where the flow is a clean translation of about (−0.37, 0.87) px. On the sphere it picks out 
   the horizontal rotation only on the textured sphere. The background stripes and smooth areas fail the eigenvalue test, which is fine since it's stationary.
   On the corridor it shows a forward-motion pattern radiating from the far end, but it is noisy near edges and where the motion is large. That is the aperture problem plus the small-motion assumption, since there is no pyramid. 
   Larger windows give a denser, more stable result (synth coverage goes from 47% at 9×9 to 99% at 15×15) but blur across motion boundaries. Smaller windows are sharper but noisier and leave holes.
@@ -220,586 +228,206 @@ b = \begin{bmatrix}
 <p>In general, smaller windows provide better spatial resolution and follow motion boundaries / non-constant flow. However, fewer constraint equations leads to more noisy estimates, and more windows fail the λ min test 
   (lower density; see SYNTH 9×9 at 47% vs 15×15 at 99%). Larger windows provide more equations and are more stable. Higher densities (SPHERE 30→43%, CORRIDOR 47→66%), more likely to span a range of gradient directions, 
   and tolerates slightly larger motion; but it blurs/oversmooths the flow, mixes different motions (sphere vs background, near vs far surfaces) and violates the constant-flow assumption (the sphere's rotation is not 
-  constant over 21 px). Thus, it's a tradeoff between the aperture-problem and smoothing.
+  constant over 21 px). Part of the higher density also comes from the threshold itself: \(\tau\) is applied to window sums, so a larger window adds more terms and passes more easily. Thus, it's a tradeoff between the aperture problem and smoothing.
 </p>
 
+<details class="code-block"><summary>flow.py (part 1 of 2: shared helpers and Lucas-Kanade)</summary><pre><code>import numpy as np, sys, os
+from PIL import Image
+from scipy.ndimage import convolve, correlate, uniform_filter, gaussian_filter
+import matplotlib; matplotlib.use(&quot;Agg&quot;)
+import matplotlib.pyplot as plt
 
-<h2 id="part2">Part Two: Horne-Shunck Optical Flow</h2>
+D = &quot;&quot;
+OUT = &quot;out&quot;
 
-<p> Now that we have the fundamental matrix, we can use it to find the homographies for image rectification. Why rectify? Well, we know that the match for a point in image 1 lies on the epipolar line in image 2. If we warp the epipolar lines 
-  to be horizontal, we can simplify the stereo matching process, effectively reducing the 2D search to a 1D search along the horizontal axis. This makes stereo matching simpler, faster, and less error-prone.
-</p>
+def load(path):
+    &quot;&quot;&quot;Load image -&gt; grayscale float in [0,1].&quot;&quot;&quot;
+    im = Image.open(path)
+    a = np.asarray(im).astype(np.float64)
+    if a.ndim == 3:
+        a = a @ np.array([0.299, 0.587, 0.114])
+    a = (a - a.min()) / (a.max() - a.min() + 1e-12) if a.max() &gt; 255 else a / 255.0
+    return a
 
-<h3>2.1 Finding the Epipoles</h3>
+def derivatives(I1, I2):
+    &quot;&quot;&quot;Ix, Iy (averaged over both frames, 3x3 Sobel-like) and It.&quot;&quot;&quot;
+    kx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]) / 8.0
+    ky = kx.T
+    I = 0.5 * (I1 + I2)
+    Ix = correlate(I, kx, mode=&quot;nearest&quot;)
+    Iy = correlate(I, ky, mode=&quot;nearest&quot;)
+    It = I2 - I1
+    return Ix, Iy, It
 
-<p> In epipolar geometry, the epipole is the point where all the epipolar lines intersect (equivalently, the image of the other camera's centre), and we need to do two things with it. The first is to find it. The second comes from our goal: we want all the epipolar lines to be horizontal,
-  and therefore parallel to one another, which means moving the epipole to infinity.</p>
+def optical_flow(I1, I2, windowSize, tau=0.01, smooth=1.0):
+    &quot;&quot;&quot;Single-scale Lucas-Kanade. windowSize=(w,h). Flow set to 0 where
+    smallest eigenvalue of A^T A (windowed structure tensor) &lt; tau.&quot;&quot;&quot;
+    w, h = windowSize
+    I1s, I2s = gaussian_filter(I1, smooth), gaussian_filter(I2, smooth)
+    Ix, Iy, It = derivatives(I1s, I2s)
+    # window SUM via box filter (uniform_filter gives mean -&gt; multiply by w*h)
+    S = lambda a: uniform_filter(a, size=(h, w), mode=&quot;constant&quot;) * (w * h)
+    Sxx, Sxy, Syy = S(Ix * Ix), S(Ix * Iy), S(Iy * Iy)
+    Sxt, Syt = S(Ix * It), S(Iy * It)
+    # smallest eigenvalue of [[Sxx,Sxy],[Sxy,Syy]] (closed form)
+    tr, det = Sxx + Syy, Sxx * Syy - Sxy ** 2
+    lam_min = tr / 2 - np.sqrt(np.maximum(tr ** 2 / 4 - det, 0))
+    # solve [u v]^T = -(A^T A)^-1 A^T b
+    det_safe = np.where(np.abs(det) &lt; 1e-12, 1e-12, det)
+    u = -(Syy * Sxt - Sxy * Syt) / det_safe
+    v = -(-Sxy * Sxt + Sxx * Syt) / det_safe
+    valid = lam_min &gt; tau
+    u[~valid], v[~valid] = 0, 0
+    return u, v, valid
 
-<p> To find the epipoles, we use the properties \(F e_1 = 0\) and \(F^T e_2 = 0\) (where \(e_1\) is the epipole in image 1 and \(e_2\) is the epipole in image 2), which tell us that each epipole is a null-space vector of \(F\) or \(F^T\).
-  In the singular value decomposition \(F = U \Sigma V^T\), the right singular vector corresponding to the smallest singular value (the last row of \(V^T\)) gives us the null space.
-  For image 2, we perform the SVD on \(F^T\). For image set 1, the epipoles are below.</p>
+def quiver(u, v, img, title, fname, step=None, scale=None):
+    H, W = u.shape
+    step = step or max(1, W // 32)
+    ys, xs = np.mgrid[0:H:step, 0:W:step]
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.imshow(img, cmap=&quot;gray&quot;)
+    ax.quiver(xs, ys, u[::step, ::step], v[::step, ::step], color=&quot;r&quot;,
+              angles=&quot;xy&quot;, scale_units=&quot;xy&quot;, scale=scale or 0.5, width=0.004)
+    ax.set_title(title, fontsize=9); ax.axis(&quot;off&quot;)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, fname), dpi=110); plt.close(fig)
 
-<pre>
-e1 [-1.301e+03 -1.427e+02  1.000e+00]
-e2 [ 1.654e+03  4.543e+01  1.000e+00]
-</pre>
-
-<details class="code-block"><summary>Show compute epipole implementation</summary><pre><code>
-def compute_epipole(F):
-    # The epipole e in image 2 satisfies e^T F = 0, i.e. F^T e = 0, so e spans the
-    # null space of F^T. With F^T = U S V^T, that is the right singular vector of
-    # the smallest singular value (last row of V^T).
-    _, _, Vt = np.linalg.svd(F.T)
-    e = Vt[-1]
-    return e / e[2]  # homogeneous coordinates [x y 1]
-
-</code></pre></details>
-
-<h3>2.2 Constructing the Rectifying Homography</h3>
-
-<p>Now that we have the locations of the epipoles, we can move on to constructing our homography (a \(3 \times 3\) matrix that warps an image by acting on its points in homogeneous coordinates). Our goal is to make all the epipolar lines horizontal through a series of transformations. First, we want a translation matrix \(T\), which moves the image
-  centre to the origin; this makes the rotation easier. Next, we want a rotation matrix \(R\), which takes the epipole from its slanted position onto the horizontal axis. Then we want a projective warp \(G\), which maps the epipole to infinity.
-  Lastly, we apply \(T^{-1}\) at the very end to move our coordinate system back to where it was before it was translated. Explicitly, for an image of width \(w\) and height \(h\),</p>
-
-\[ T = \begin{bmatrix} 1 & 0 & -\frac{w}{2} \\ 0 & 1 & -\frac{h}{2} \\ 0 & 0 & 1 \end{bmatrix}. \]
-
-<p>If the translated epipole is \(Te = (\tilde{e}_1, \tilde{e}_2, 1)^T\), the rotation is</p>
-
-\[ R = \begin{bmatrix}
-\alpha \dfrac{\tilde{e}_1}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & \alpha \dfrac{\tilde{e}_2}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & 0 \\
--\alpha \dfrac{\tilde{e}_2}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & \alpha \dfrac{\tilde{e}_1}{\sqrt{\tilde{e}_1^2 + \tilde{e}_2^2}} & 0 \\
-0 & 0 & 1 \end{bmatrix}, \]
-
-<p>where \(\alpha = 1\) if \(\tilde{e}_1 \geq 0\) and \(\alpha = -1\) otherwise. After the rotation, the epipole sits at \((f, 0, 1)^T\) on the horizontal axis, and the projective warp that sends it to \((f, 0, 0)^T\) is</p>
-
-\[ G = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ -\frac{1}{f} & 0 & 1 \end{bmatrix}. \]
-
-<p>To see that \(G\) does what we want, note that \(G\,(f, 0, 1)^T = (f, 0, 0)^T\). A homogeneous point whose last coordinate is 0 is a point at infinity, and \((f, 0, 0)^T\) is the point at infinity in the direction of the \(x\)-axis.
-  Every epipolar line passes through the epipole, so after the warp they all pass through that point at infinity. Lines that meet at a point at infinity in the \(x\)-direction are parallel to the \(x\)-axis, so all the epipolar lines become horizontal.
-  Putting the four steps together gives</p>
-
-\[H = T^{-1} G R T.\]
-
-<details class="code-block"><summary>Show compute homography implementation</summary><pre><code>
-def compute_H(e, im):
-    height, width = im.shape[0], im.shape[1]
-    e = e / e[2]
-
-    # 1. Translation: move the image centre to the origin
-    T = np.array([[1, 0, -width / 2.0],
-                  [0, 1, -height / 2.0],
-                  [0, 0, 1]])
-    e_t = T @ e                      # translated epipole (e1, e2, 1)
-    e1, e2 = e_t[0], e_t[1]
-
-    # 2. Rotation: put the translated epipole on the x-axis at (f, 0, 1)
-    alpha = 1.0 if e1 >= 0 else -1.0
-    norm = np.sqrt(e1 ** 2 + e2 ** 2)
-    R = np.array([[ alpha * e1 / norm, alpha * e2 / norm, 0],
-                  [-alpha * e2 / norm, alpha * e1 / norm, 0],
-                  [0, 0, 1]])
-    f = (R @ e_t)[0]
-
-    # 3. Send (f, 0, 1) to (f, 0, 0): a point at infinity on the horizontal axis
-    G = np.array([[1, 0, 0],
-                  [0, 1, 0],
-                  [-1.0 / f, 0, 1]])
-
-    # 4. Undo the translation
-    return np.linalg.inv(T) @ G @ R @ T
-</code></pre></details>
-
-<h3>2.3 Finding a Matching Pair of Homographies</h3>
-
-<p>The last thing that we'll do is find a matching pair of homographies \(H_1\) and \(H_2\). Up to this point, we've only computed a homography for image 2. However, the two homographies need to be consistent with one another so that matching points
-end up in the same row of both rectified images, so there is an additional step to correct for that. In my implementation, I've kept \(H_2\) as is and changed \(H_1\) to match. We're looking for an \(H_1\)
-that minimizes the sum of squared differences between the corresponding points of the images, or \( \sum_i \| H_1 p_i - H_2 p'_i \|^2 \). In this assignment, without derivation, I can tell you that \(H_1 = H_A H_2 M\),
-where \(M\) satisfies \(F = [e_2]_\times M\) and is computed as
-</p>
-
-\[ M = [e_2]_\times F + e_2 v^T, \qquad v^T = [1\ 1\ 1], \]
-
-<p>where \([e_2]_\times\) is the cross-product matrix of \(e_2\). For a vector \(u = (u_1, u_2, u_3)^T\),</p>
-
-\[ [u]_\times = \begin{bmatrix} 0 & -u_3 & u_2 \\ u_3 & 0 & -u_1 \\ -u_2 & u_1 & 0 \end{bmatrix}, \]
-
-<p>and \(H_A\) has the form</p>
-
- \[ H_A = \begin{bmatrix} 
- a_1 & a_2 & a_3 \\ 
- 0 & 1 & 0 \\ 
- 0 & 0 & 1 
- \end{bmatrix}. \]
-
- <p>where \((a_1, a_2, a_3)\) are the elements of a vector \(a\) that we still have to solve for. This form of \(H_A\) comes from Hartley's rectification method. Notice that we're only changing the \(x\)-coordinates of the points, and not the \(y\)-coordinates.
-  This is because \(H_2\) already makes the epipolar lines horizontal, and we don't want to ruin the rectification, only to slide or stretch the points horizontally.
- </p>
-
- <p>The hatted quantities are the points after applying the intermediate rectifying transformations. Let \(H_0 = H_2 M\), so that \(H_1 = H_A H_0\). Then
-  \(\hat{p}_i = H_0 p_i\) and \(\hat{p}'_i = H_2 p'_i\), each divided by its third coordinate, and \((\hat{x}_i, \hat{y}_i)\) and \((\hat{x}'_i, \hat{y}'_i)\) are their coordinates. \(M\) is a homography that is consistent
-  with \(F\) (in the sense that \(F = [e_2]_\times M\)), and it already lines up the rows of the two images, but it is not unique, which is why \(H_A\) is needed.</p>
-
- <p>Because the \(y\)-coordinates already agree, this reduces to making the \(x\)-coordinates agree, which is the linear least-squares problem \( W a = b \) with </p>
-  
-  \[ W = \begin{bmatrix} \hat{x}_1 & \hat{y}_1 & 1 \\ \vdots & \vdots & \vdots \\ \hat{x}_N & \hat{y}_N & 1 \end{bmatrix}, \qquad
-  b = \begin{bmatrix} \hat{x}'_1 \\ \vdots \\ \hat{x}'_N \end{bmatrix}. \] 
-  
-  <p>Solve \(a = (W^T W)^{-1} W^T b\) to get \(a = (a_1, a_2, a_3)^T\).</p>
-
-<details class="code-block"><summary>Show matching homographies implementation</summary><pre><code>
-def compute_matching_homographies(e2, F, im2, points1, points2):
-    e2 = e2 / e2[2]
-    H2 = compute_H(e2, im2)
-
-    # Cross-product matrix [e]_x, so that [e]_x v = e x v
-    e_x = np.array([[0, -e2[2], e2[1]],
-                    [e2[2], 0, -e2[0]],
-                    [-e2[1], e2[0], 0]])
-    v = np.array([[1.0, 1.0, 1.0]])
-    M = e_x @ F + np.outer(e2, v)
-
-    # H0 = H2 M maps image 1 into the rectified frame (up to the free shear H_A)
-    H0 = H2 @ M
-    p1_hat = (H0 @ points1.T).T
-    p1_hat /= p1_hat[:, 2:3]
-    p2_hat = (H2 @ points2.T).T
-    p2_hat /= p2_hat[:, 2:3]
-
-    # Least squares W a = b: choose (a1, a2, a3) so that x-coordinates line up
-    W = p1_hat                       # rows [x1_hat, y1_hat, 1]
-    b = p2_hat[:, 0]                 # x2_hat
-    a, _, _, _ = np.linalg.lstsq(W, b, rcond=None)
-
-    H_A = np.array([[a[0], a[1], a[2]],
-                    [0, 1, 0],
-                    [0, 0, 1]])
-    H1 = H_A @ H0
-    return H1, H2
+pairs = {
+    &quot;SYNTH&quot;:    (f&quot;{D}synth/synth_000.pgm&quot;, f&quot;{D}synth/synth_001.pgm&quot;, [9, 15]),
+    &quot;SPHERE&quot;:   (f&quot;{D}sphere/sphere.0.ppm&quot;, f&quot;{D}sphere/sphere.1.ppm&quot;, [15, 21]),
+    &quot;CORRIDOR&quot;: (f&quot;{D}corridor/bt.000.pgm&quot;, f&quot;{D}corridor/bt.001.pgm&quot;, [15, 21]),
+}
 </code></pre></details>
 
 
-<h3>2.4 The Rectified Images</h3>
+<h2 id="part2">Part Two: Horn-Schunck Optical Flow</h2>
+
+<p> The Horn-Schunck method is a global method that estimates the optical flow by minimizing an energy functional that combines the brightness constancy assumption with a smoothness constraint. The smoothness constraint 
+  encourages neighboring pixels to have similar motion vectors, which helps to overcome the aperture problem and produce more coherent flow fields. Conceptually, the energy functional can be expressed as:
+</p>
+
+\[ \text{Energy} = \text{brightness error} + \lambda \cdot \text{smoothness error} \]
+
+<p>or,</p>
+
+\[ E = \sum_{x,y} (I_x u + I_y v + I_t)^2 + \lambda \sum_{x,y} \Big\{ [u(x{+}1,y)-u(x,y)]^2 + [u(x,y{+}1)-u(x,y)]^2 + [v(x{+}1,y)-v(x,y)]^2 + [v(x,y{+}1)-v(x,y)]^2 \Big\} \]
+
+<p>\(\lambda\) is a weighting parameter that controls the trade-off between the brightness constancy assumption and the smoothness constraint. A larger \(\lambda\) emphasizes smoothness, while a smaller \(\lambda\) prioritizes
+  fidelity to the brightness constancy assumption. We'll start with \(\lambda = 150\).
+</p>
+
+<p>To implement the Horn-Schunck method, we compute \(I_x\), \(I_y\), and \(I_t\) (with the same grayscale scaling, smoothing and derivative filters as above) and set \(u\) and \(v\) to zero.
+  \(\bar{u}\) and \(\bar{v}\) are the averages of each pixel's 4 neighbours. Setting the derivatives of the energy to zero gives the update equations:
+</p>
+
+\[
+u = \bar{u} - \frac{I_x (I_x \bar{u} + I_y \bar{v} + I_t)}{4\lambda + I_x^2 + I_y^2}
+\quad \text{and} \quad
+v = \bar{v} - \frac{I_y (I_x \bar{u} + I_y \bar{v} + I_t)}{4\lambda + I_x^2 + I_y^2}
+\]
+
+<p>We run 2000 Jacobi iterations.</p>
 
 <figure>
-  <img src="out/set1_compute_epipole.png" height="300">
-  <figcaption>Rectified image pair for set1, after applying \(H_1\) and \(H_2\). The red epipolar lines (matched points in blue) are now horizontal.</figcaption>
+  <img src="out/SYNTH_HS_150.png" width="32%" loading="lazy">
+  <img src="out/SPHERE_HS_150.png" width="32%" loading="lazy">
+  <img src="out/CORRIDOR_HS_150.png" width="32%" loading="lazy">
+  <figcaption>Synth, sphere and corridor with the starting value \(\lambda = 150\)</figcaption>
 </figure>
-
-<p>Why does rectification make it easier to find corresponding points? In the rectified pair, the epipolar lines are parallel and horizontal, so a point and its match lie on the same row. For set1, matched points differ by only 0.8568 pixels in the vertical direction on average. Instead of searching a slanted line in a 2D image, we only have to search along one row (a 1D search), which is faster, has fewer false matches, 
-  and lets simple stereo matching methods work directly on rows.
-</p>
-
-
-<h2 id="part3">Part Three: The Factorization Method</h2>
-
-<p>In case you thought the assignment topic so far has been clickbait, I'm here to tell you that it is not. We can do 3D reconstruction! The Tomasi-Kanade factorization method takes multiple images of an object
-  and reconstructs its 3D shape and the camera motion under a certain set of assumptions.
-</p>
-
-<h3>3.1 The Observation Matrix and the Affine Camera Model</h3>
-
-<p>Suppose we track \(N\) points through \(K\) images. For every image, we have an \((x, y)\) location for each feature. We can then construct an observation matrix, \(D\), of size \(2K \times N\). Since we have two images (\(K = 2\)), the matrix is \(4 \times N\).
-  Although Tomasi-Kanade factorization is often presented using many frames, two views are enough for a rank-3 factorization of the centred \(4 \times N\) measurement matrix. However, two views are not enough to pin down the true (metric) structure:
-  the recovered motion and structure are only determined up to an affine transformation, and some ambiguity remains even when the orthographic camera constraints are used (for example, a reflection in depth). A unique metric reconstruction generally needs at least three views.
-</p>
-
-\[ D = \begin{bmatrix}
-x_{11} & x_{12} & \cdots & x_{1N} \\
-y_{11} & y_{12} & \cdots & y_{1N} \\
-x_{21} & x_{22} & \cdots & x_{2N} \\
-y_{21} & y_{22} & \cdots & y_{2N}
-\end{bmatrix}. \]
-
-<p>Here \((x_{ij}, y_{ij})\) is the location of feature \(j\) in image \(i\). Each pair of rows corresponds to one camera image, and each column is one tracked feature point. Then, we centre each row by subtracting its mean, which removes the camera translation (for an affine camera, an image point is \(x = A X + t\), so subtracting the mean of the points cancels the translation \(t\) when the 3D points are measured from their centroid), so that \(D\) becomes the product of a motion matrix and a structure matrix. The Tomasi-Kanade factorization method assumes an orthographic (affine) camera model. Instead of perspective projection, the model
-  assumes that the image coordinates depend linearly on the 3D coordinates, which is a good approximation when the object is far from the camera relative to its depth variation. This lets us factor \(D\) into a motion matrix \(M\) and a structure
-  matrix \(S\), so that \(D = M S\). Here, \(S\) contains all the 3D points,
-</p>
-
-\[S = \begin{bmatrix}
-X_1 & X_2 & \cdots & X_N \\
-Y_1 & Y_2 & \cdots & Y_N \\
-Z_1 & Z_2 & \cdots & Z_N
-\end{bmatrix}\]
-
-<p>The size of \(S\) is \(3 \times N\), with each column corresponding to one reconstructed 3D point \((X_j, Y_j, Z_j)^T\). \(M\) is the motion matrix, and has the form</p>
-
-\[M = \begin{bmatrix}
-r_{11} & r_{12} & r_{13} \\
-r_{21} & r_{22} & r_{23} \\
-\vdots & \vdots & \vdots \\
-r_{2K,1} & r_{2K,2} & r_{2K,3}
-\end{bmatrix}.\]
-
-<p>The size of \(M\) is \(2K \times 3\) (here \(4 \times 3\)), and each pair of rows describes one camera's viewing directions (its image \(x\)-axis and \(y\)-axis).</p>
-
-<p>One of the properties of the (centred) observation matrix is that its rank is at most 3. This will be important later when we do singular value decomposition! One way to think
-  about it is that in \(D = M S\), \(M\) has dimensions \(2K \times 3\) and \(S\) has dimensions \(3 \times N\), so \(M\) only has three columns and the rank of \(D\) is 3 or less. Another way to think about it is that all of the image measurements are generated from
-  three-dimensional scene geometry, so we only have three independent variables, \(X\), \(Y\), and \(Z\).
-</p>
-
-<h3>3.2 Singular Value Decomposition of the Observation Matrix</h3>
-
-<p>After taking the SVD of the centred \(D\) for the set1 images, \(D = U \Sigma V^T\), I get singular values of 959.6, 540.5, 184.4, and 27.92. There are four non-zero singular values because \(D\) has only four rows, so it has at most four singular values, and the fourth is not exactly zero in practice: real cameras are not perfectly affine,
-  and the matched points are noisy and pixel-quantized. In the idealized version, with exactly affine cameras and perfect noise-free matches, \(D = M S\) would have rank 3, so we would expect exactly three non-zero singular values
-  (and the fourth would be zero). So now, we truncate the SVD to its top three components to get a good approximation of \(D\) back:
-</p>
-
-\[D \approx U_3 \Sigma_3 V_3^T\]
-
-<p>where \(U_3\) holds the first three columns of \(U\), \(\Sigma_3\) is the \(3 \times 3\) diagonal matrix of the top three singular values, and \(V_3^T\) holds the first three rows of \(V^T\). To recover \(M\) and \(S\) from the approximated \(D\),
-  my code uses \(M = U_3 \Sigma_3\) and \(S = V_3^T\). (Splitting the singular values evenly, with \(M = U_3 \Sigma_3^{1/2}\) and \(S = \Sigma_3^{1/2} V_3^T\), is equally valid, because the two choices differ only by an invertible matrix; see the next paragraph.)</p>
-
-<p>In summary, my implementation does the following:</p>
-
-<ol>
-  <li>Stack the \(x\) and \(y\) coordinates of every matched point in the two images into the \(4 \times N\) matrix \(D\).</li>
-  <li>Subtract the mean of each row from that row (centring).</li>
-  <li>Compute the SVD of the centred \(D\).</li>
-  <li>Keep the top three singular values and vectors, and return \(M = U_3 \Sigma_3\) (motion) and \(S = V_3^T\) (structure).</li>
-</ol>
-
-<details class="code-block"><summary>Show Tomasi-Kanade Factorization implementation</summary><pre><code>
-def factorization_method(points_im1, points_im2):
-    # Measurement matrix D (2M x N): x and y coordinates of every point in each image.
-    # Here M = 2 cameras, so D is 4 x N.
-    D = np.vstack((points_im1[:, 0], points_im1[:, 1],
-                   points_im2[:, 0], points_im2[:, 1]))
-
-    # Center each row at the centroid of its points. This removes the translation of
-    # the affine cameras, leaving D = (motion) * (structure) with rank 3.
-    D = D - D.mean(axis=1, keepdims=True)
-
-    # SVD of the centered measurement matrix
-    U, S, Vt = np.linalg.svd(D, full_matrices=False)
-    print("Singular values of D:", S)
-
-    # Keep only the top 3 singular values (rank-3 factorization D ~ M S)
-    motion = U[:, :3] @ np.diag(S[:3])    # 2M x 3 : camera (motion) matrix
-    structure = Vt[:3, :]                 # 3 x N  : 3D structure
-    return structure, motion
-</code></pre></details>
-
-<h3>3.3 Comparison with the Ground Truth</h3>
-
-<p>This reconstruction is not unique: for any invertible \(3 \times 3\) matrix \(A\), we have \(D = (MA)(A^{-1}S)\), so there are many pairs \((M, S)\) that produce the same \(D\). The SVD therefore gives the structure only up to such a transform.
-  This is why my reconstruction has the same overall shape as the ground truth but is rotated and at a different scale (compare the axis ranges in the figure below, about \(\pm 0.4\) versus 0 to 25). The best
-  linear map that I'm able to construct from my reconstruction to the ground truth fits well, leaving about 9.167% relative error. The rest of the difference comes from noise, from the affine approximation, and from the fact that I did not enforce any
-  metric constraints (such as orthonormal rows of \(M\)) that would remove a possible leftover shear.
-</p>
 
 <figure>
-  <img src="out/p3_set1.png" height="300">
-  <figcaption>Left: 3D structure reconstructed with the Tomasi-Kanade factorization method. Right: the ground truth, set1 dataset.</figcaption>
+  <img src="out/SYNTH_HS_0.00231.png" width="48%" loading="lazy">
+   <img src="out/SYNTH_HS_0.0005.png" width="48%" loading="lazy">
+  <figcaption>Synth quiver plots with \(\lambda = 0.00231\) and \(\lambda = 0.0005\)</figcaption>
 </figure>
-
-<h3>3.4 Using a Subset of the Points</h3>
-
-<p>I repeated the process on the <code>set1_subset</code> data, which uses only 18 of the points, and the reconstruction is shown below.</p>
 
 <figure>
-  <img src="out/p3_set1_subset.png" height="300">
-  <figcaption>Left: 3D structure reconstructed with the Tomasi-Kanade factorization method using a subset of the points. Right: the ground truth, <code>set1_subset</code> dataset.</figcaption>
+  <img src="out/SPHERE_HS_0.00231.png" width="48%" loading="lazy">
+   <img src="out/SPHERE_HS_0.0005.png" width="48%" loading="lazy">
+  <figcaption>Sphere quiver plots with \(\lambda = 0.00231\) and \(\lambda = 0.0005\)</figcaption>
 </figure>
-
-<table>
-  <caption>Singular values of the centred observation matrix \(D\) for the full set1 data and for the subset of points.</caption>
-  <tr><th>Dataset</th><th>Number of points</th><th>\(\sigma_1\)</th><th>\(\sigma_2\)</th><th>\(\sigma_3\)</th><th>\(\sigma_4\)</th></tr>
-  <tr><td>set1</td><td>37</td><td>959.6</td><td>540.5</td><td>184.4</td><td>27.92</td></tr>
-  <tr><td>set1_subset</td><td>18</td><td>264.5</td><td>210.1</td><td>7.219</td><td>5.129</td></tr>
-</table>
-
-<p>If you feel as if the reconstruction looks off, you're right! This is because the 18 points are almost coplanar. (Centring the ground-truth 3D points of the subset and taking their SVD gives singular values of about 17.28, 14.18, and 0.3752, so
-  they really do lie close to a plane.) In the singular values above, set1 shows a clear fall-off after the third value (184.4 down to 27.92), as expected for a rank-3 structure plus noise. For the subset, the fall-off instead occurs after the second value
-  (210.1 down to 7.219), and the third and fourth values are very similar (7.219 and 5.129). This is how I know the points are close to coplanar: the points effectively span only two dimensions, so the third dimension is dominated by noise.
-  That is why the subset reconstruction is flattened and distorted and no longer resembles the ground truth. All of the singular values are also smaller for the subset, because there are fewer points.
-</p>
-
-<h2 id="part4">Part Four: Triangulation in Structure from Motion</h2>
-
-<h3>4.1 Initial Estimates of \(R\) and \(T\)</h3>
-
-<p>So far, we've tackled 3D reconstruction under an affine camera model. To reconstruct a scene outside of that assumption, we have to recover the cameras and the 3D points using projective geometry. In this problem, we'll move on
-  from the set1 and set2 images and use a set of statue images! We're no longer assuming that the image coordinates depend linearly on the 3D coordinates, so this process is a bit more complicated. Since our object isn't moving and the camera is,
-  we can characterize the camera's movement by a rotation matrix \(R\) and a translation vector \(T\). In Part One, we talked about the fundamental matrix. This matrix is expressed in pixel coordinates and depends on the camera intrinsics
-  (such as the focal length and the principal point), which are not part of the true geometric relationship between the two cameras. For our purpose of finding epipolar lines, though, the fundamental matrix worked beautifully.
-</p>
 
 <figure>
-  <div class="image-row">
-    <img src="data/statue/images/B21.jpg" alt="Statue image 1" loading="lazy">
-    <img src="data/statue/images/B22.jpg" alt="Statue image 2" loading="lazy">
-    <img src="data/statue/images/B23.jpg" alt="Statue image 3" loading="lazy">
-    <img src="data/statue/images/B24.jpg" alt="Statue image 4" loading="lazy">
-    <img src="data/statue/images/B25.jpg" alt="Statue image 5" loading="lazy">
-  </div>
-  <figcaption>Five images of a statue from different perspectives, statue image set.</figcaption>
+  <img src="out/CORRIDOR_HS_0.00231.png" width="48%" loading="lazy">
+   <img src="out/CORRIDOR_HS_0.0005.png" width="48%" loading="lazy">
+  <figcaption>Corridor quiver plots with \(\lambda = 0.00231\) and \(\lambda = 0.0005\)</figcaption>
 </figure>
 
-<p>The following equations summarize the projective camera model, deep breath! A 3D point \(P\) (in homogeneous coordinates) is projected onto a 2D image point \(p\) (also in homogeneous coordinates, and equal only up to scale) by</p>
-
-\[p = MP\]
-
-<p>where the camera matrix is</p>
-
-\[M = K[R \mid T].\]
-
-<p>\(K\) is the camera intrinsic matrix, which depends on the camera and generally stays fixed. It has the form</p>
-
-\[K = \begin{bmatrix}
-f_x & 0 & c_x \\
-0 & f_y & c_y \\
-0 & 0 & 1
-\end{bmatrix}.\]
-
-<p>In this assignment, the code uses \(f_x = f_y = 719.5\) (the focal length in pixels) and \(c_x = c_y = 0\).</p>
-
-<p>Once the calibration is known, the essential matrix is \(E = K^T F K\). The fundamental matrix relates matching points in pixel coordinates, whereas the essential matrix relates matching points in normalized camera coordinates (\(\hat{x} = K^{-1}p\), for which matches satisfy \(\hat{x}'^{T} E \hat{x} = 0\)), so it depends only on how the
-  cameras are positioned relative to one another. The essential matrix encodes the relative rotation and translation between two calibrated cameras. Once \(E\) is known, we can recover the relative camera motion up to the unavoidable scale ambiguity in the translation. 
-  If we can pull \(R\) and \(T\) out of \(E\), we know where the cameras are relative to each other, and then we can triangulate the matching points to recover the 3D structure.
+<p>With intensities in [0, 1], \(\lambda = 150\) is far too large: smoothness dominates and the flow stays near zero (at most 0.03 px on the corridor).
+  Since the data term scales with intensity squared, the equivalent of \(\lambda = 150\) for [0, 255] images is \(150/255^2 = 0.00231\). At this value SYNTH ≈ (−0.38, 0.88) matches LK, and SPHERE shows the horizontal rotation field,
+  filled in across smooth areas, with small spurious flow on the background stripes. CORRIDOR gives a dense field, with the least trustworthy vectors where motion is large (see the comparison below).
 </p>
 
-<p>A remarkable result in computer vision is that \(E = [T]_\times R\), which is built from the rotation and translation we mentioned earlier. \([T]_\times\) is a skew-symmetric matrix,</p>
+<h3>Does Horn-Schunck Work Well?</h3>
+<p>It works where motion is small and smooth. Unlike LK it returns a value at every pixel, but in flat regions that value comes from neighbours, not from image data.
+  It struggles with large motion, because the linearized brightness constancy equation no longer holds, and it blurs motion across object boundaries. A coarse-to-fine pyramid with warping would be the natural fix.</p>
 
-\[[T]_\times = \begin{bmatrix}
-0 & -t_z & t_y \\
-t_z & 0 & -t_x \\
--t_y & t_x & 0
-\end{bmatrix}.\]
+<h3>Effect of \(\lambda\)</h3>
+<p>\(\lambda\) plays a role similar to window size in LK. A large \(\lambda\) gives a smooth field that can over-smooth boundaries or, at 150, suppress motion entirely.
+  A small \(\lambda\) follows the image data more closely but is noisier: on the corridor, lowering it from 0.00231 to 0.0005 raised the largest flow vector from about 21 px to 34 px, while the mean warping error changed only slightly (0.0347 to 0.0345 over all pixels).</p>
 
-<p>(Since \(E\) is only defined up to scale, \(T\) can only be recovered up to scale as well.) To find \(R\) and \(T\), we start by using our best partner in crime this assignment, and compute the SVD. A perfect essential matrix has two equal non-zero singular values and one
-  zero singular value. (For the first pair of statue images, the singular values of my \(E\) are 4.075, 4.047, and 6.214e-17, which is very close.) We can write \(E = MQ\), where \(M = U Z U^T\) (not to be confused with the camera matrix) and
-  \(Q = U W V^T\) or \(U W^T V^T\), with
-</p>
+<details class="code-block"><summary>flow.py (part 2 of 2: Horn-Schunck and main script; append to part 1)</summary><pre><code>def horn_schunck(I1, I2, lam=150.0, iters=2000, smooth=1.0):
+    &quot;&quot;&quot;Horn-Schunck for the assignment&#x27;s energy
+        E = sum (Ix u + Iy v + It)^2 + lam * sum (|u(x+1,y)-u|^2 + |u(x,y+1)-u|^2 + same for v)
+    Setting dE/du = dE/dv = 0 (each pixel touches 4 neighbours) gives
+        (Ix^2 + 4lam) u + Ix Iy v = 4lam*ubar - Ix It   (ubar = mean of 4 neighbours)
+    solved by Jacobi iteration.&quot;&quot;&quot;
+    I1s, I2s = gaussian_filter(I1, smooth), gaussian_filter(I2, smooth)
+    Ix, Iy, It = derivatives(I1s, I2s)
+    nb = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]])
+    a = 4.0 * lam
+    u = np.zeros_like(I1); v = np.zeros_like(I1)
+    for _ in range(iters):
+        ub, vb = convolve(u, nb, mode=&quot;nearest&quot;), convolve(v, nb, mode=&quot;nearest&quot;)
+        P = (Ix * ub + Iy * vb + It) / (a + Ix ** 2 + Iy ** 2)
+        u, v = ub - Ix * P, vb - Iy * P
+    return u, v
 
-\[Z = \begin{bmatrix}
-0 & 1 & 0 \\
--1 & 0 & 0 \\
-0 & 0 & 0
-\end{bmatrix}
-\qquad \text{and} \qquad
-W = \begin{bmatrix}
-0 & -1 & 0 \\
-1 & 0 & 0 \\
-0 & 0 & 1
-\end{bmatrix}.\]
 
-<p>Note that this factorization of \(E\) only guarantees that \(Q\) is orthogonal, so to find a rotation, we compute \(R = \det(Q)\, Q\). \(T\) is the third column of \(U\), up to a sign. This gives us 2 rotations and 2 translation signs, and thus 4 possibilities
-  for \((R, T)\).
-</p>
-
-<details class="code-block"><summary>Show estimating initial RT implementation</summary><pre><code>
-def estimate_initial_RT(E):
-    U, S, Vt = np.linalg.svd(E)
-    W = np.array([[0, -1, 0],
-                  [1,  0, 0],
-                  [0,  0, 1]])
-
-    # E = M Q with Q = U W V^T or U W^T V^T. Q is only guaranteed orthogonal, so
-    # multiply by det(Q) (= +-1) to turn it into a proper rotation: R = det(Q) Q
-    Q1 = U @ W @ Vt
-    Q2 = U @ W.T @ Vt
-    R1 = np.linalg.det(Q1) * Q1
-    R2 = np.linalg.det(Q2) * Q2
-
-    # The translation is the third column of U, up to sign
-    T = U[:, 2]
-
-    # 2 rotations x 2 translation signs = 4 candidate (R, T) pairs
-    RT = np.zeros((4, 3, 4))
-    for i, (R, t) in enumerate([(R1, T), (R1, -T), (R2, T), (R2, -T)]):
-        RT[i, :, :3] = R
-        RT[i, :, 3] = t
-    return RT
+if __name__ == &quot;__main__&quot;:
+    TAU = 0.01
+    LAMS = [150, 0.00231, 0.0005]  # 150 as given; 150/255^2 (=same lambda for [0,255] images); smaller
+    for name, (p1, p2, wins) in pairs.items():
+        I1, I2 = load(p1), load(p2)
+        print(name, I1.shape, &quot;mean|It|=%.4f&quot; % np.abs(I2 - I1).mean())
+        for w in wins:
+            u, v, valid = optical_flow(I1, I2, (w, w), tau=TAU)
+            print(f&quot;  LK {w}x{w}: valid={valid.mean()*100:.1f}%  mean u,v over valid = {u[valid].mean():.3f},{v[valid].mean():.3f}&quot;)
+            quiver(u, v, I1, f&quot;{name} LK {w}x{w} (tau={TAU})&quot;, f&quot;{name}_LK_{w}.png&quot;)
+        for lam in LAMS:
+            u, v = horn_schunck(I1, I2, lam=lam)
+            print(f&quot;  HS lam={lam}: mean u,v = {u.mean():.3f},{v.mean():.3f}&quot;)
+            quiver(u, v, I1, f&quot;{name} Horn-Schunck lambda={lam}&quot;, f&quot;{name}_HS_{lam}.png&quot;)
 </code></pre></details>
 
-<p>For the first pair of images in the statue set, these are the four estimated \([R \mid T]\) matrices. The third one matches the example \(R, T\) given in the assignment.
-  (hint, hint, wink, wink: only one of them is correct)
-</p>
 
-<pre>
-Estimated RT:
- [[[   0.9831   -0.1179   -0.1404    0.9994]
-   [  -0.1193   -0.9929 -0.001475  -0.00887]
-   [  -0.1392   0.01819   -0.9901   0.03311]]
+<h2 id="compare">Performance Comparison: LK vs Horn-Schunck</h2>
+<p>There is no ground truth used here, so each flow field is scored by warping frame 2 back toward frame 1 and taking the mean absolute intensity difference (lower is better).
+  All methods are scored on the same pixels (those LK accepts at that window size). "No motion" is the baseline of not warping at all.</p>
+<p style="text-align:center"><span style="display:inline-block;width:11px;height:11px;background:#9a9993"></span> No motion &nbsp; <span style="display:inline-block;width:11px;height:11px;background:#2a78d6"></span> LK &nbsp; <span style="display:inline-block;width:11px;height:11px;background:#1baf7a"></span> HS λ=0.00231 &nbsp; <span style="display:inline-block;width:11px;height:11px;background:#eda100"></span> HS λ=0.0005</p>
+<h3>Corridor</h3>
+<figure><svg viewBox="0 0 700 330" style="display:block;width:100%;max-width:700px;margin:0 auto" role="img" aria-label="Corridor warping error by method and window size"><line x1="50" x2="690" y1="280.0" y2="280.0" stroke="#e5e5e5"/><text x="42" y="284.0" font-size="12" text-anchor="end" fill="#555">0.00</text><line x1="50" x2="690" y1="217.5" y2="217.5" stroke="#e5e5e5"/><text x="42" y="221.5" font-size="12" text-anchor="end" fill="#555">0.04</text><line x1="50" x2="690" y1="155.0" y2="155.0" stroke="#e5e5e5"/><text x="42" y="159.0" font-size="12" text-anchor="end" fill="#555">0.08</text><line x1="50" x2="690" y1="92.5" y2="92.5" stroke="#e5e5e5"/><text x="42" y="96.5" font-size="12" text-anchor="end" fill="#555">0.12</text><line x1="50" x2="690" y1="30.0" y2="30.0" stroke="#e5e5e5"/><text x="42" y="34.0" font-size="12" text-anchor="end" fill="#555">0.16</text><rect x="80" y="122.2" width="62" height="157.8" fill="#9a9993"><title>No motion: 0.1010</title></rect><text x="111" y="117.2" font-size="12" text-anchor="middle" fill="#222">0.101</text><rect x="146" y="204.5" width="62" height="75.5" fill="#2a78d6"><title>LK: 0.0483</title></rect><text x="177" y="199.5" font-size="12" text-anchor="middle" fill="#222">0.048</text><rect x="212" y="214.9" width="62" height="65.1" fill="#1baf7a"><title>HS λ=0.00231: 0.0417</title></rect><text x="243" y="209.9" font-size="12" text-anchor="middle" fill="#222">0.042</text><rect x="278" y="215.3" width="62" height="64.7" fill="#eda100"><title>HS λ=0.0005: 0.0414</title></rect><text x="309" y="210.3" font-size="12" text-anchor="middle" fill="#222">0.041</text><text x="210" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 15×15</text><rect x="390" y="135.9" width="62" height="144.1" fill="#9a9993"><title>No motion: 0.0922</title></rect><text x="421" y="130.9" font-size="12" text-anchor="middle" fill="#222">0.092</text><rect x="456" y="206.5" width="62" height="73.5" fill="#2a78d6"><title>LK: 0.0470</title></rect><text x="487" y="201.5" font-size="12" text-anchor="middle" fill="#222">0.047</text><rect x="522" y="220.0" width="62" height="60.0" fill="#1baf7a"><title>HS λ=0.00231: 0.0384</title></rect><text x="553" y="215.0" font-size="12" text-anchor="middle" fill="#222">0.038</text><rect x="588" y="220.5" width="62" height="59.5" fill="#eda100"><title>HS λ=0.0005: 0.0381</title></rect><text x="619" y="215.5" font-size="12" text-anchor="middle" fill="#222">0.038</text><text x="520" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 21×21</text></svg><figcaption>Mean absolute warping error on the corridor pair, intensities in [0, 1]</figcaption></figure>
+<table><caption>Corridor results. LK coverage is the share of pixels passing the threshold; HS covers 100%.</caption>
+<tr><th>Window</th><th>LK coverage</th><th>No motion</th><th>LK</th><th>HS 0.00231</th><th>HS 0.0005</th><th>LK time</th></tr><tr><td>15×15</td><td>46.5%</td><td>0.1010</td><td>0.0483</td><td>0.0417</td><td>0.0414</td><td>0.009 s</td></tr><tr><td>21×21</td><td>66.3%</td><td>0.0922</td><td>0.0470</td><td>0.0384</td><td>0.0381</td><td>0.009 s</td></tr></table>
+<p>Both methods cut the warping error by more than half compared with no motion. HS (λ = 0.00231) is lower than LK on the same pixels (0.042 vs 0.048 at 15×15, 0.038 vs 0.047 at 21×21) and also covers every pixel,
+  but takes about 3.5 s for 2000 iterations versus under 0.01 s for LK on the test machine. The two HS settings differ very little by this measure. Warping error is only a proxy for flow accuracy: large vectors near the image edges are still suspect, since displacements there exceed the small-motion assumption.</p>
 
-  [[   0.9831   -0.1179   -0.1404   -0.9994]
-   [  -0.1193   -0.9929 -0.001475   0.00887]
-   [  -0.1392   0.01819   -0.9901  -0.03311]]
+<h3>Sphere</h3>
+<figure><svg viewBox="0 0 700 330" style="display:block;width:100%;max-width:700px;margin:0 auto" role="img" aria-label="Sphere warping error by method and window size"><line x1="50" x2="690" y1="280.0" y2="280.0" stroke="#e5e5e5"/><text x="42" y="284.0" font-size="12" text-anchor="end" fill="#555">0.000</text><line x1="50" x2="690" y1="217.5" y2="217.5" stroke="#e5e5e5"/><text x="42" y="221.5" font-size="12" text-anchor="end" fill="#555">0.004</text><line x1="50" x2="690" y1="155.0" y2="155.0" stroke="#e5e5e5"/><text x="42" y="159.0" font-size="12" text-anchor="end" fill="#555">0.008</text><line x1="50" x2="690" y1="92.5" y2="92.5" stroke="#e5e5e5"/><text x="42" y="96.5" font-size="12" text-anchor="end" fill="#555">0.012</text><line x1="50" x2="690" y1="30.0" y2="30.0" stroke="#e5e5e5"/><text x="42" y="34.0" font-size="12" text-anchor="end" fill="#555">0.016</text><rect x="80" y="53.4" width="62" height="226.6" fill="#9a9993"><title>No motion: 0.0145</title></rect><text x="111" y="48.4" font-size="12" text-anchor="middle" fill="#222">0.0145</text><rect x="146" y="186.2" width="62" height="93.8" fill="#2a78d6"><title>LK: 0.0060</title></rect><text x="177" y="181.2" font-size="12" text-anchor="middle" fill="#222">0.0060</text><rect x="212" y="206.6" width="62" height="73.4" fill="#1baf7a"><title>HS λ=0.00231: 0.0047</title></rect><text x="243" y="201.6" font-size="12" text-anchor="middle" fill="#222">0.0047</text><rect x="278" y="209.7" width="62" height="70.3" fill="#eda100"><title>HS λ=0.0005: 0.0045</title></rect><text x="309" y="204.7" font-size="12" text-anchor="middle" fill="#222">0.0045</text><text x="210" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 15×15</text><rect x="390" y="76.9" width="62" height="203.1" fill="#9a9993"><title>No motion: 0.0130</title></rect><text x="421" y="71.9" font-size="12" text-anchor="middle" fill="#222">0.0130</text><rect x="456" y="194.1" width="62" height="85.9" fill="#2a78d6"><title>LK: 0.0055</title></rect><text x="487" y="189.1" font-size="12" text-anchor="middle" fill="#222">0.0055</text><rect x="522" y="222.2" width="62" height="57.8" fill="#1baf7a"><title>HS λ=0.00231: 0.0037</title></rect><text x="553" y="217.2" font-size="12" text-anchor="middle" fill="#222">0.0037</text><rect x="588" y="225.3" width="62" height="54.7" fill="#eda100"><title>HS λ=0.0005: 0.0035</title></rect><text x="619" y="220.3" font-size="12" text-anchor="middle" fill="#222">0.0035</text><text x="520" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 21×21</text></svg><figcaption>Mean absolute warping error on the sphere pair, intensities in [0, 1]</figcaption></figure>
+<table><caption>Sphere results. LK coverage is the share of pixels passing the threshold; HS covers 100%.</caption>
+<tr><th>Window</th><th>LK coverage</th><th>No motion</th><th>LK</th><th>HS 0.00231</th><th>HS 0.0005</th><th>LK time</th></tr><tr><td>15×15</td><td>30.1%</td><td>0.0145</td><td>0.0060</td><td>0.0047</td><td>0.0045</td><td>0.005 s</td></tr><tr><td>21×21</td><td>43.0%</td><td>0.0130</td><td>0.0055</td><td>0.0037</td><td>0.0035</td><td>0.005 s</td></tr></table>
+<p>On the pixels LK accepts, which are almost all on the textured sphere, HS (λ = 0.00231) has lower warping error than LK (0.0047 vs 0.0060 at 15×15, 0.0037 vs 0.0055 at 21×21), and both cut the no-motion error by more than half.
+  A likely reason is that the sphere's rotation flow changes smoothly across the surface, while LK assumes constant flow inside each window and HS does not; the gap is larger at 21×21, where that assumption is stretched further, though this test cannot confirm the cause.
+  The coverage difference matters more here than on the other pairs: LK only scores the 30&ndash;43% of pixels it accepts, and gives zero flow elsewhere. Over all pixels HS reaches 0.0018 against 0.0056 for no motion, while LK with zeros in rejected regions reaches 0.0031 (15×15) and 0.0024 (21×21).
+  The no-motion baseline is small to begin with because the background is stationary (the median |I<sub>t</sub>| is exactly 0), so the error is dominated by the sphere. HS's largest vector is about 2.6 px for both λ values, so there are no extreme outliers, unlike the corridor.</p>
 
-  [[   0.9736  -0.09879   -0.2056    0.9994]
-   [   0.1019    0.9948  0.004545  -0.00887]
-   [   0.2041  -0.02537    0.9786   0.03311]]
+<h3>Synth</h3>
+<figure><svg viewBox="0 0 700 330" style="display:block;width:100%;max-width:700px;margin:0 auto" role="img" aria-label="Synth warping error by method and window size"><line x1="50" x2="690" y1="280.0" y2="280.0" stroke="#e5e5e5"/><text x="42" y="284.0" font-size="12" text-anchor="end" fill="#555">0.000</text><line x1="50" x2="690" y1="196.7" y2="196.7" stroke="#e5e5e5"/><text x="42" y="200.7" font-size="12" text-anchor="end" fill="#555">0.010</text><line x1="50" x2="690" y1="113.3" y2="113.3" stroke="#e5e5e5"/><text x="42" y="117.3" font-size="12" text-anchor="end" fill="#555">0.020</text><line x1="50" x2="690" y1="30.0" y2="30.0" stroke="#e5e5e5"/><text x="42" y="34.0" font-size="12" text-anchor="end" fill="#555">0.030</text><rect x="80" y="62.5" width="62" height="217.5" fill="#9a9993"><title>No motion: 0.0261</title></rect><text x="111" y="57.5" font-size="12" text-anchor="middle" fill="#222">0.0261</text><rect x="146" y="187.5" width="62" height="92.5" fill="#2a78d6"><title>LK: 0.0111</title></rect><text x="177" y="182.5" font-size="12" text-anchor="middle" fill="#222">0.0111</text><rect x="212" y="189.2" width="62" height="90.8" fill="#1baf7a"><title>HS λ=0.00231: 0.0109</title></rect><text x="243" y="184.2" font-size="12" text-anchor="middle" fill="#222">0.0109</text><rect x="278" y="190.0" width="62" height="90.0" fill="#eda100"><title>HS λ=0.0005: 0.0108</title></rect><text x="309" y="185.0" font-size="12" text-anchor="middle" fill="#222">0.0108</text><text x="210" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 9×9</text><rect x="390" y="74.2" width="62" height="205.8" fill="#9a9993"><title>No motion: 0.0247</title></rect><text x="421" y="69.2" font-size="12" text-anchor="middle" fill="#222">0.0247</text><rect x="456" y="187.5" width="62" height="92.5" fill="#2a78d6"><title>LK: 0.0111</title></rect><text x="487" y="182.5" font-size="12" text-anchor="middle" fill="#222">0.0111</text><rect x="522" y="187.5" width="62" height="92.5" fill="#1baf7a"><title>HS λ=0.00231: 0.0111</title></rect><text x="553" y="182.5" font-size="12" text-anchor="middle" fill="#222">0.0111</text><rect x="588" y="188.3" width="62" height="91.7" fill="#eda100"><title>HS λ=0.0005: 0.0110</title></rect><text x="619" y="183.3" font-size="12" text-anchor="middle" fill="#222">0.0110</text><text x="520" y="302" font-size="13" text-anchor="middle" fill="#222">Pixels valid for LK 15×15</text></svg><figcaption>Mean absolute warping error on the synth pair, intensities in [0, 1]</figcaption></figure>
+<table><caption>Synth results. LK coverage is the share of pixels passing the threshold; HS covers 100%.</caption>
+<tr><th>Window</th><th>LK coverage</th><th>No motion</th><th>LK</th><th>HS 0.00231</th><th>HS 0.0005</th><th>LK time</th></tr><tr><td>9×9</td><td>46.8%</td><td>0.0261</td><td>0.0111</td><td>0.0109</td><td>0.0108</td><td>0.002 s</td></tr><tr><td>15×15</td><td>98.9%</td><td>0.0247</td><td>0.0111</td><td>0.0111</td><td>0.0110</td><td>0.002 s</td></tr></table>
+<p>All three methods are almost indistinguishable here (0.0111, 0.0109 and 0.0108 at 9×9; 0.0111, 0.0111 and 0.0110 at 15×15), against a no-motion error of 0.025&ndash;0.026, a reduction of 55&ndash;58%. This is the easy case for every method:
+  the random texture has gradients in every direction, so the data term fixes the flow almost everywhere, and the true motion is a near-uniform translation, which suits both the constant-flow-per-window assumption of LK and the smoothness prior of HS. For the same reason λ barely matters.
+  The remaining error of about 0.011 does not go away with either method; with no ground truth I can't say whether it comes from image noise, the pre-smoothing and interpolation, or residual linearization error.
+  The differences are practical rather than in accuracy: a 9×9 window leaves 53% of pixels without a flow estimate, and over all pixels LK 9×9 reaches only 0.0176, whereas HS covers every pixel at 0.0111 for about 0.76 s (2000 iterations) against about 0.002 s for LK. Over all pixels, LK 15×15 (0.0113) is nearly as good as HS, since it covers 99% of them.</p>
 
-  [[   0.9736  -0.09879   -0.2056   -0.9994]
-   [   0.1019    0.9948  0.004545   0.00887]
-   [   0.2041  -0.02537    0.9786  -0.03311]]]
-</pre>
-
-<h3>4.2 Linear Estimate of a 3D Point</h3>
-
-<p>So we still don't have a single \(R, T\), because we don't know which of the four is the physically correct one. Intuitively, the same 2D images could be explained by several different camera arrangements, so we need a way to test each candidate.
-  The idea is to triangulate the matched points using each candidate and check whether the resulting 3D points make physical sense (we'll do this in Section 4.4). Real correspondences contain noise, so the rays through the matched image points
-  generally won't intersect exactly, and we'll find the 3D point by least squares. The first thing we need is a way to find a 3D point from its image points and camera matrices.
-</p>
-
-<p>For each image \(i\), we said that \(p_i = M_i P\) (up to scale), where \(P\) is the homogeneous 3D point, \(p_i\) is the homogeneous image coordinate of the point, and \(M_i\) is the projective camera matrix. Writing \(m_i^{kT}\) for the \(k\)-th row of \(M_i\),
-  this means \(p_{i,1} = \dfrac{m_i^{1T} P}{m_i^{3T} P}\) and \(p_{i,2} = \dfrac{m_i^{2T} P}{m_i^{3T} P}\). Cross-multiplying gives two equations that are linear in \(P\): \((p_{i,1} m_i^{3T} - m_i^{1T})P = 0\) and
-  \((p_{i,2} m_i^{3T} - m_i^{2T})P = 0\). Stacking these for all \(n\) images gives the matrix \(A\):</p>
-
-\[A = \begin{bmatrix}
-p_{1,1} m_1^{3T} - m_1^{1T} \\
-p_{1,2} m_1^{3T} - m_1^{2T} \\
-\vdots \\
-p_{n,1} m_n^{3T} - m_n^{1T} \\
-p_{n,2} m_n^{3T} - m_n^{2T}
-\end{bmatrix}.\]
-
-<p>where \(p_{i,1}\) and \(p_{i,2}\) are the \(x\) and \(y\) coordinates in image \(i\), and \(m_i^{kT}\) is the \(k\)-th row of \(M_i\). We then solve \(AP = 0\) subject to \(\|P\| = 1\) using the SVD: the right singular vector corresponding to the smallest
-  singular value is the homogeneous 3D point, and dividing by its fourth entry gives the 3D point itself.</p>
-
-<details class="code-block"><summary>Show linear estimate of 3D point implementation</summary><pre><code>
-def linear_estimate_3d_point(image_points, camera_matrices):
-    M = image_points.shape[0]
-    A = np.zeros((2 * M, 4))
-    for i in range(M):
-        x, y = image_points[i]
-        m1, m2, m3 = camera_matrices[i]          # rows of the camera matrix M_i
-        A[2 * i]     = x * m3 - m1               # p_{i,1} m^3 - m^1
-        A[2 * i + 1] = y * m3 - m2               # p_{i,2} m^3 - m^2
-
-    # Solve A P = 0 (||P|| = 1): right singular vector of the smallest singular value
-    _, _, Vt = np.linalg.svd(A)
-    P = Vt[-1]
-    return P[:3] / P[3]                          # back from homogeneous coordinates
-</code></pre></details>
-
-<p>The sum of absolute differences between my estimated 3D point and the expected point for the first two statue images is 0.002924. This is small, so the linear estimate is working.</p>
-
-<h3>4.3 Nonlinear Optimization of 3D Points</h3>
-
-<p>Perhaps we can do better than the linear estimate by using an iterative nonlinear optimization method, which needs some kind of residual. A simple choice is the reprojection error. For each image \(i\), given the camera matrix \(M_i\) and the 3D point \(P\), we compute
-  \(y = M_i P\) and find the projected image coordinates \(p'_i\), which are a function of \(y\). Using the measured image coordinates \(p_i\), the reprojection error is \(e_i = p'_i - p_i\):</p>
-
-\[p'_i = \frac{1}{y_3}\begin{bmatrix} y_1 \\ y_2 \end{bmatrix}, \qquad e_i = p'_i - p_i.\]
-
-<p>Each \(e_i\) has two entries, so stacking the errors of all \(n\) images gives a vector \(e\) of length \(2n\). The Jacobian \(J\) contains the derivatives of these errors with respect to the three coordinates of \(P\), so it tells us how the error changes as we move
-  the point along each dimension. It is a \(2n \times 3\) matrix:</p>
-
-\[J = \begin{bmatrix}
-\dfrac{\partial e_1}{\partial P_1} & \dfrac{\partial e_1}{\partial P_2} & \dfrac{\partial e_1}{\partial P_3} \\
-\vdots & \vdots & \vdots \\
-\dfrac{\partial e_n}{\partial P_1} & \dfrac{\partial e_n}{\partial P_2} & \dfrac{\partial e_n}{\partial P_3}
-\end{bmatrix}.\]
-
-<p>Using the quotient rule, for example, the derivative of the first entry of \(p'_i\) with respect to \(P_j\) is
-  \(\dfrac{\partial p'_{i,1}}{\partial P_j} = \dfrac{M_{i,1j}\, y_3 - y_1 M_{i,3j}}{y_3^2}\) for \(j = 1, 2, 3\), where \(M_{i,kj}\) is the entry in row \(k\) and column \(j\) of \(M_i\).</p>
-
-<details class="code-block"><summary>Show reprojection error and Jacobian implementation</summary><pre><code>
-def reprojection_error(point_3d, image_points, camera_matrices):
-    M = camera_matrices.shape[0]
-    P = np.append(point_3d, 1.0)                 # homogeneous 3D point
-    error = np.zeros(2 * M)
-    for i in range(M):
-        y = camera_matrices[i] @ P               # y = M_i P
-        p_proj = y[:2] / y[2]                    # p'_i = (y1/y3, y2/y3)
-        error[2 * i:2 * i + 2] = p_proj - image_points[i]   # e_i = p'_i - p_i
-    return error
-
-def jacobian(point_3d, camera_matrices):
-    M = camera_matrices.shape[0]
-    P = np.append(point_3d, 1.0)
-    J = np.zeros((2 * M, 3))
-    for i in range(M):
-        y = camera_matrices[i] @ P
-        # Quotient rule on p'_1 = y1/y3 and p'_2 = y2/y3, with dy_k/dP = first three
-        # entries of the k-th row of M_i
-        dy = camera_matrices[i][:, :3]           # 3 x 3, row k = dy_k / dP
-        J[2 * i]     = (dy[0] * y[2] - y[0] * dy[2]) / y[2] ** 2
-        J[2 * i + 1] = (dy[1] * y[2] - y[1] * dy[2]) / y[2] ** 2
-    return J
-</code></pre></details>
-
-<p>I get an error difference of 8.301e-07 and a Jacobian difference of 1.817e-08, so the reprojection error and Jacobian are working. Now we can implement the Gauss-Newton algorithm, which finds an approximation of the 3D point that minimizes the reprojection error.
-  What this algorithm does is first linearize the error around the current estimate, \(e(\hat{P} + \delta) \approx e(\hat{P}) + J\delta\), and then choose the step \(\delta\) that minimizes the squared length of this linearized error. The result is the update
-</p>
-
-\[\hat{P} \leftarrow \hat{P} - (J^T J)^{-1} J^T e,\]
-
-<p>where \(J\) and \(e\) are evaluated at the current estimate \(\hat{P}\). Each iteration linearizes the error and solves a small least-squares problem. This process is not guaranteed to converge, so we need a good starting point, and the linear estimate from earlier
-  provides one. In my code, I iterate 10 times.
-</p>
-
-<details class="code-block"><summary>Show non-linear estimate of 3D point implementation</summary><pre><code>
-def nonlinear_estimate_3d_point(image_points, camera_matrices):
-    # Gauss-Newton, initialized with the linear estimate
-    P = linear_estimate_3d_point(image_points, camera_matrices)
-    for _ in range(10):
-        e = reprojection_error(P, image_points, camera_matrices)
-        J = jacobian(P, camera_matrices)
-        P = P - np.linalg.inv(J.T @ J) @ J.T @ e   # P <- P - (J^T J)^-1 J^T e
-    return P
-</code></pre></details>
-
-<p>To verify that the nonlinear estimate is better than the linear one, I compared the norm of the reprojection error on the provided unit-test point. It is 98.74 for the linear method and 95.59 for the nonlinear method, so the Gauss-Newton refinement lowers the error.</p>
-
-<h3>4.4 Estimating \(R\) and \(T\) from \(E\)</h3>
-
-<p>Okay, so we've got 4 estimates of \([R \mid T]\), a triangulation method, and an error metric. Now let's tackle the problem of which estimate is the correct one. For each candidate, I triangulate the 3D point of every pair of correspondences,
-  using the camera matrices \(K[I \mid 0]\) for camera 1 and \(K[R \mid T]\) for camera 2. The triangulated point is expressed in camera 1's frame, so its depth in camera 1 is just its \(Z\) coordinate. To test the depth in camera 2, I first transform the point
-  into camera 2's frame with \(RP + T\) and look at the \(Z\) coordinate of the result. A point with negative depth would be behind the camera, which cannot happen in a real image. The correct \((R, T)\) pair is the one for which the most 3D points have
-  positive depth in both cameras. (I count points rather than rejecting a candidate for a single bad point, because noisy matches can produce a few bad points even for the correct pair.)
-</p>
-
-<details class="code-block"><summary>Show estimate of RT from E implementation</summary><pre><code>
-def estimate_RT_from_E(E, image_points, K):
-    candidates = estimate_initial_RT(E)
-    N = image_points.shape[0]
-
-    # First camera is at the origin: K [I | 0]
-    M1 = K @ np.hstack((np.eye(3), np.zeros((3, 1))))
-
-    best_count, best_RT = -1, candidates[0]
-    for RT in candidates:
-        camera_matrices = np.zeros((2, 3, 4))
-        camera_matrices[0] = M1
-        camera_matrices[1] = K @ RT
-
-        count = 0
-        for j in range(N):
-            # 3D point, expressed in the first camera's frame
-            P = linear_estimate_3d_point(image_points[j], camera_matrices)
-            depth1 = P[2]                               # z in camera 1
-            depth2 = (RT[:, :3] @ P + RT[:, 3])[2]      # z in camera 2
-            if depth1 > 0 and depth2 > 0:
-                count += 1
-
-        if count > best_count:
-            best_count, best_RT = count, RT
-    return best_RT
-</code></pre></details>
-
-<p>On the test case, the \(R, T\) that this function returns matches the example \(R, T\) from the assignment.</p>
-
-<h3>4.5 The Final Reconstruction and Reconstructing a Larger Scene</h3>
-
-<p>Putting it all together, the full pipeline works on the five statue images (four consecutive image pairs). For each pair, it estimates \(E\) from the fundamental matrix, picks the correct \(R, T\) with <code>estimate_RT_from_E()</code>, and triangulates the
-  matched points. It then refines the camera motion and the 3D points with bundle adjustment, merges the pairs into one reconstruction, and finally triangulates the dense matches with the nonlinear estimate. Below is the 3D reconstruction of the statue! The interactive plot can be rotated by dragging
-  and zoomed with the scroll wheel, and a static view is included underneath it.</p>
-
-<iframe src="statue_3d.html" title="Interactive 3D reconstruction of the statue" width="100%" height="600" style="border:1px solid #ddd;" loading="lazy"></iframe>
-
-<figure>
-  <img src="out/p4_statue.png" height="500">
-  <figcaption>Final 3D reconstruction of the statue, viewed from the front. The head, body and base are visible, and some noisy outlier points remain.</figcaption>
-</figure>
-
-<p>Now what if we wanted to reconstruct a larger scene, such as a house? That would likely be harder for several reasons:</p>
-
-<ul>
-  <li>Occlusion and visibility: a house can't be seen from all sides at once, and parts of it hide other parts. Each 3D point is visible in only a few images, so we have fewer correspondences per point, and some views barely overlap. (Although, this is also an issue with the statue.)
-  </li>
-  <li>Larger scale and depth range: parts of a house can be much closer to or farther from the camera than others, so the image scale and the triangulation accuracy vary a lot, and distant points are triangulated poorly because the rays are nearly parallel.</li>
-  <li>Hard-to-match surfaces: walls, roofs and windows are often flat, textureless, repetitive or reflective, which gives few reliable features and many false matches.</li>
-  <li>More images and accumulated error: covering the whole house takes many more images, so small errors in each estimated \(R, T\) accumulate as we chain them together, and bundle adjustment becomes much more expensive.</li>
-  <li>Changing conditions: over a longer capture, lighting and shadows change, and moving objects (trees, people, cars) violate the assumption that the scene is static.</li>
-</ul>
+</body>
+</html>
