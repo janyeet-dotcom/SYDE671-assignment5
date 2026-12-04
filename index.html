@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SYDE671 Assignment 4</title>
+<title>SYDE671 Assignment 5</title>
 
 <style>
 html { scroll-behavior: smooth; }
@@ -78,30 +78,66 @@ window.MathJax = {
   <a href="https://janyeet-dotcom.github.io/SYDE671-assignment5/" aria-current="page" >Assignment 5</a>
 </nav>
 
-<!-- ================= PART ONE ================= -->
-<h2 id="part1">Part One: Fundamental Matrix Estimation from Point Correspondences</h2>
 
 <p>
-Assignment 3 explored image stitching from a series of perspective images and we created these cute little panorama images!
-Assignment 4 aims to explore the "opposite" problem, what if we shot a series of images of the same scene from different perspectives? How can we find the relationship
-between the images? What points correspond to the same feature in both images? How are the cameras related? What if the objects are 3-dimensional and actually have depth?
-<b><i>(Cue mind-blown noises.)</i></b> So along the same lines as Assignment 3, let's start by assuming we have the same object in image 1 and in image 2. Then the fundamental matrix is a \(3 \times 3\) matrix that relates the two images of the same scene. For matching points \(x\) in image 1 and \(x'\) in image 2, the fundamental matrix \(F\) satisfies:
+In this final assignment of SYDE671, we're exploring optical flow, where from two or more frames of an image, we extract a vector field that 
+describes the apparent motion of objects in the scene. This problem has applications in video compression, object tracking, and autonomous navigation.
+Pretty cool stuff! If we think back to previous assignments, it'd be magical if we could come up with a matrix or a transformation that could tell us 
+exactly where a point in one image corresponds to a point in another image. Unfortunately, if you think about what optical flow entails, you can quickly
+image scenarios to see that this is not possible in general, as we can have a scene where two objects move independently from one another. Or if you think
+about even just a person walking, their limbs are moving at a different speed than their torso, and then you confuse yourself and cry. 
+</p>
+
+<p> 
+Fortunately, we have smart people, the Lucas-Kanade method and Horn-Schunck method are two popular algorithms for estimating optical flow, which both make
+some reasonable assumptions that allow us to simplify the problems and make them solvable. Let's start with some notation. Let's denote the intensity of a 
+pixel at position \((x,y)\) in an image at time \(t\) as \(I(x,y,t)\). If we assume that the pixel moves to a new position \((x+u, y+v)\) in the next frame 
+at time \(t+1\), where \((u,v)\) is the motion vector, we can express the relationship between the two frames as:
 </p>
 
 \[
-{x'}^{T} F x = 0
+I(u,v,t) \quad \text{and} \quad I(x+u,y+v,t+1)
 \]
 
-<p>The fundamental matrix is unfortunately not magical, and does not tell us the exact correspondence between points in the two images. Instead, it tells us that for a point \(x\) in image 1,
-  the corresponding point \(x'\) in image 2 must lie on an epipolar line. (Geometrically, \(x\) is the image of some unknown point along a ray through the first camera's centre. That whole ray is seen in the second image as a line,
-  and the true match must lie somewhere on it.) This line is obtained from:
+<p>and we want to estimate the motion vectors \((u,v)\) for each pixel.</p>
+
+<h3>Brightness Constancy</h3>
+
+<p>Both Lucas-Kanade and Horn-Schunck methods rely on the assumption of brightness constancy, which states that the intensity of a pixel does not change as 
+  it moves from one frame to the next. This means,
 </p>
 
 \[
-l' = Fx
+I(u,v,t) = I(x+u,y+v,t+1)
 \]
 
-<p>This is the line in image 2. In the other direction, the epipolar line in image 1 that belongs to a point \(x'\) in image 2 is \(l = F^{T}x'\).</p>
+<p>Using a first order Taylor expansion around the point \((x,y,t)\),</p>
+
+\[
+\frac{\partial I}{\partial x}u + \frac{\partial I}{\partial y}v + \frac{\partial I}{\partial t} = 0
+\]
+
+<p>From this, we express the optical flow constraint,</p>
+
+\[I_x u + I_y v = -I_t\]
+
+<p>Where the \(I_x\), \(I_y\), and \(I_t\) are the spatial and temporal derivatives of the image intensity.</p>
+
+<h3>The Aperture Problem</h3>
+
+<p>Both the Lucas-Kanade and Horn-Schunck methods face the aperture problem, which is the difficulty in determining the full motion 
+  vector when only a small region of the image is observed. This is because the optical flow constraint equation is underdetermined, 
+  having more unknowns than equations. We had also discussed this problem in Assignment 3, when we discussed why the Harris Corner Detector
+  detects corners, and not edges. 
+</p>
+
+<!-- ================= PART ONE ================= -->
+<h2 id="part1">Part One: Single Scale Lucas-Kanade Optical Flow</h2>
+
+<p>The main idea of the Lucas-Kanade method is to assume that the optical flow is locally constant, meaning that the motion vector \((u,v)\) 
+  is approximately the same for all pixels in a small neighborhood. This neighbourhood can be 9x9 or 15x15 or another size.This allows us to 
+  solve for the motion vector by minimizing the error in the brightness constancy assumption over a local region.
+</p>
 
 <p>As a guideline to make this report a bit more cohesive, here are all the steps of the eight-point algorithm:</p>
 
